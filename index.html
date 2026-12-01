@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pandora: İkran Uçuşu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Inter', sans-serif;
+        }
+        #game-canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2rem;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ui-layer">
+        <div class="bg-black/40 backdrop-blur-sm text-white p-4 rounded-xl max-w-sm border border-cyan-500/30 shadow-[0_0_15px_rgba(0,255,255,0.2)] pointer-events-auto">
+            <h1 class="text-2xl font-bold text-cyan-400 mb-2 tracking-wider">PANDORA UÇUŞU</h1>
+            <p class="text-sm text-cyan-100/80 mb-4">Bir Na'vi olarak İkran'ını (Banshee) gökyüzünde yönlendir.</p>
+            
+            <div class="space-y-2 text-sm font-medium text-cyan-50">
+                <div class="flex items-center gap-3">
+                    <kbd class="px-2 py-1 bg-white/20 rounded border border-white/30 text-cyan-300">W</kbd>
+                    <span>Yukarı Kalk (Tırman)</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <kbd class="px-2 py-1 bg-white/20 rounded border border-white/30 text-cyan-300">S</kbd>
+                    <span>Aşağı İn (Dalış)</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <kbd class="px-2 py-1 bg-white/20 rounded border border-white/30 text-cyan-300">A</kbd>
+                    <span>Sola Dön (Sol kanat aşağı)</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <kbd class="px-2 py-1 bg-white/20 rounded border border-white/30 text-cyan-300">D</kbd>
+                    <span>Sağa Dön (Sağ kanat aşağı)</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center text-cyan-300/60 text-sm tracking-widest uppercase">
+            Eywa seninle olsun
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer;
+        let ikranGroup, body, headGroup, leftWingGroup, rightWingGroup;
+        let mountains = [];
+        let ground, groundPlants = []; // Yeni eklenen zemin ve flora referansları
+        
+        // Kontrol durumları
+        const keys = { w: false, a: false, s: false, d: false };
+        
+        // Uçuş dinamikleri
+        let speed = 1.2;
+        let targetPitch = 0;
+        let targetRoll = 0;
+        let targetYaw = 0;
+        let currentPitch = 0;
+        let currentRoll = 0;
+        let currentYaw = 0;
+        
+        let time = 0;
+
+        function init() {
+            // 1. Sahne ve Atmosfer (Pandora Havası)
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a1e29); // Daha karanlık, uzaylımsı gece/alacakaranlık mavisi
+            scene.fog = new THREE.FogExp2(0x0a1e29, 0.0015); // Sis yoğunluğu biraz azaltıldı, derinlik hissi için
+
+            // 2. Kamera
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+            
+            // 3. Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.body.appendChild(renderer.domElement);
+
+            // 4. Işıklandırma
+            const ambientLight = new THREE.AmbientLight(0x408080, 0.6);
+            scene.add(ambientLight);
+            
+            const dirLight = new THREE.DirectionalLight(0xaaccff, 1);
+            dirLight.position.set(100, 200, 50);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+
+            // 5. İkran (Banshee) Oluşturma
+            createIkran();
+
+            // 6. Çevre (Uçan Dağlar Hallelujah Mountains)
+            createEnvironment();
+
+            // Olay Dinleyicileri
+            window.addEventListener('resize', onWindowResize);
+            document.addEventListener('keydown', (e) => {
+                if(e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = true;
+            });
+            document.addEventListener('keyup', (e) => {
+                if(e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false;
+            });
+
+            // Döngüyü başlat
+            animate();
+        }
+
+        function createIkran() {
+            ikranGroup = new THREE.Group();
+            
+            // Daha canlı ve detaylı materyaller (Pandora renkleri)
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0x1565c0, roughness: 0.4, metalness: 0.1 }); 
+            const patternMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, roughness: 0.3, emissive: 0x004455 }); 
+            const membraneMat = new THREE.MeshStandardMaterial({ color: 0x0d47a1, roughness: 0.6, side: THREE.DoubleSide });
+            
+            // Ana Gövde (Daha aerodinamik ve organik)
+            const bodyGeo = new THREE.CylinderGeometry(0.8, 1.8, 10, 7);
+            bodyGeo.rotateX(Math.PI / 2); 
+            const bodyMesh = new THREE.Mesh(bodyGeo, skinMat);
+            bodyMesh.position.z = 1;
+            bodyMesh.castShadow = true;
+            ikranGroup.add(bodyMesh);
+
+            // Kafa ve Boyun Grubu
+            headGroup = new THREE.Group();
+            headGroup.position.set(0, 0.8, -4);
+            
+            // Boyun
+            const neckGeo = new THREE.CylinderGeometry(0.5, 0.8, 4);
+            neckGeo.rotateX(Math.PI / 2);
+            const neck = new THREE.Mesh(neckGeo, skinMat);
+            neck.position.z = -1;
+            
+            // Kafa (Sivri, yırtıcı profili)
+            const headGeo = new THREE.ConeGeometry(0.7, 2.5, 5);
+            headGeo.rotateX(-Math.PI / 2);
+            const head = new THREE.Mesh(headGeo, skinMat);
+            head.position.z = -3.5;
+            
+            // Alt Çene
+            const jawGeo = new THREE.ConeGeometry(0.5, 2.2, 4);
+            jawGeo.rotateX(-Math.PI / 2);
+            const jaw = new THREE.Mesh(jawGeo, patternMat);
+            jaw.position.set(0, -0.3, -3.4);
+            jaw.rotation.x = 0.1;
+
+            // İbik (Crest) - İkranların kafasındaki yapı
+            const crestGeo = new THREE.BoxGeometry(0.1, 0.8, 1.5);
+            const crest = new THREE.Mesh(crestGeo, patternMat);
+            crest.position.set(0, 0.6, -3.2);
+            crest.rotation.x = -0.3;
+
+            headGroup.add(neck);
+            headGroup.add(head);
+            headGroup.add(jaw);
+            headGroup.add(crest);
+            ikranGroup.add(headGroup);
+
+            // Sol Kanat (Sivri ve yassı yapı)
+            leftWingGroup = new THREE.Group();
+            leftWingGroup.position.set(-1.2, 0.5, 0);
+            const wingGeo = new THREE.CylinderGeometry(0.1, 5, 14, 4);
+            wingGeo.rotateZ(Math.PI / 2);
+            wingGeo.scale(1, 0.05, 1);
+            wingGeo.translate(-7, 0, 1);
+            const leftWingMesh = new THREE.Mesh(wingGeo, membraneMat);
+            leftWingGroup.add(leftWingMesh);
+            ikranGroup.add(leftWingGroup);
+
+            // Sağ Kanat
+            rightWingGroup = new THREE.Group();
+            rightWingGroup.position.set(1.2, 0.5, 0);
+            const rightWingMesh = new THREE.Mesh(wingGeo, membraneMat);
+            rightWingMesh.scale.x = -1; // Aynalama
+            rightWingGroup.add(rightWingMesh);
+            ikranGroup.add(rightWingGroup);
+            
+            // Kuyruk Yüzgeci
+            const tailGeo = new THREE.CylinderGeometry(3, 0.2, 8, 4);
+            tailGeo.rotateX(Math.PI / 2);
+            tailGeo.scale(1, 0.1, 1);
+            const tail = new THREE.Mesh(tailGeo, membraneMat);
+            tail.position.set(0, 0.2, 8);
+            ikranGroup.add(tail);
+
+            // --- Na'vi Sürücü (Daha Büyük, Detaylı ve Gerçekçi Postür) ---
+            const riderGroup = new THREE.Group();
+            const naviMat = new THREE.MeshStandardMaterial({ color: 0x4dd0e1, roughness: 0.3 }); // Açık ten
+            const hairMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+            const clothesMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.9 });
+
+            // Gövde
+            const riderBodyGeo = new THREE.CylinderGeometry(0.4, 0.5, 2.2);
+            const torso = new THREE.Mesh(riderBodyGeo, naviMat);
+            torso.rotation.x = Math.PI / 2.5; // Öne iyice eğilmiş
+            torso.position.set(0, 1.8, -0.2);
+            riderGroup.add(torso);
+
+            // Bel / Kemer
+            const beltGeo = new THREE.CylinderGeometry(0.52, 0.52, 0.6);
+            const belt = new THREE.Mesh(beltGeo, clothesMat);
+            belt.position.set(0, 1.4, 0.1);
+            belt.rotation.x = Math.PI / 2.5;
+            riderGroup.add(belt);
+
+            // Kafa
+            const naviHeadGeo = new THREE.SphereGeometry(0.45);
+            const naviHead = new THREE.Mesh(naviHeadGeo, naviMat);
+            naviHead.position.set(0, 2.6, -1.0);
+            riderGroup.add(naviHead);
+
+            // Sivri Kulaklar
+            const earGeo = new THREE.ConeGeometry(0.1, 0.5, 4);
+            const leftEar = new THREE.Mesh(earGeo, naviMat);
+            leftEar.position.set(-0.45, 2.7, -1.0);
+            leftEar.rotation.z = Math.PI / 4;
+            leftEar.rotation.x = Math.PI / 6;
+            riderGroup.add(leftEar);
+            
+            const rightEar = new THREE.Mesh(earGeo, naviMat);
+            rightEar.position.set(0.45, 2.7, -1.0);
+            rightEar.rotation.z = -Math.PI / 4;
+            rightEar.rotation.x = Math.PI / 6;
+            riderGroup.add(rightEar);
+
+            // Saç Örgüsü (Tsaheylu bağı)
+            const hairGeo = new THREE.CylinderGeometry(0.1, 0.05, 1.8);
+            const hair = new THREE.Mesh(hairGeo, hairMat);
+            hair.position.set(0, 2.0, -0.4);
+            hair.rotation.x = Math.PI / 6;
+            riderGroup.add(hair);
+
+            // Kollar
+            const armGeo = new THREE.CylinderGeometry(0.15, 0.12, 2.0);
+            const leftArm = new THREE.Mesh(armGeo, naviMat);
+            leftArm.position.set(-0.6, 2.0, -1.2);
+            leftArm.rotation.x = Math.PI / 2.2;
+            leftArm.rotation.z = Math.PI / 12;
+            
+            const rightArm = new THREE.Mesh(armGeo, naviMat);
+            rightArm.position.set(0.6, 2.0, -1.2);
+            rightArm.rotation.x = Math.PI / 2.2;
+            rightArm.rotation.z = -Math.PI / 12;
+
+            riderGroup.add(leftArm);
+            riderGroup.add(rightArm);
+
+            // Bacaklar (İkranı saran)
+            const legGeo = new THREE.CylinderGeometry(0.2, 0.15, 1.8);
+            const leftLeg = new THREE.Mesh(legGeo, naviMat);
+            leftLeg.position.set(-0.7, 1.0, 0.2);
+            leftLeg.rotation.x = Math.PI / 1.5;
+            leftLeg.rotation.z = -Math.PI / 8;
+            riderGroup.add(leftLeg);
+
+            const rightLeg = new THREE.Mesh(legGeo, naviMat);
+            rightLeg.position.set(0.7, 1.0, 0.2);
+            rightLeg.rotation.x = Math.PI / 1.5;
+            rightLeg.rotation.z = Math.PI / 8;
+            riderGroup.add(rightLeg);
+
+            // Na'vi Kuyruğu
+            const naviTailGeo = new THREE.CylinderGeometry(0.08, 0.02, 2.5);
+            const naviTail = new THREE.Mesh(naviTailGeo, naviMat);
+            naviTail.position.set(0, 0.8, 1.2);
+            naviTail.rotation.x = -Math.PI / 4;
+            riderGroup.add(naviTail);
+            
+            riderGroup.position.set(0, 0.5, -0.5);
+            // Sürücüyü oyunda belirgin kılmak için boyutunu artırdık
+            riderGroup.scale.set(1.4, 1.4, 1.4); 
+            
+            ikranGroup.add(riderGroup);
+            scene.add(ikranGroup);
+            ikranGroup.position.y = 150;
+        }
+
+        function createEnvironment() {
+            const rockMat = new THREE.MeshStandardMaterial({ 
+                color: 0x4a5d6e, 
+                roughness: 0.9,
+                flatShading: true
+            });
+            const mossMat = new THREE.MeshStandardMaterial({ color: 0x1b5e20, roughness: 0.8 });
+
+            // Uçan dağları oluştur
+            for(let i = 0; i < 150; i++) {
+                const group = new THREE.Group();
+                const geo = new THREE.DodecahedronGeometry(Math.random() * 20 + 10, 1);
+                geo.scale(1, Math.random() * 1.5 + 1, 1);
+                const mesh = new THREE.Mesh(geo, rockMat);
+                
+                const topGeo = new THREE.CylinderGeometry(Math.random() * 15 + 5, Math.random() * 18 + 8, 5, 8);
+                const topMesh = new THREE.Mesh(topGeo, mossMat);
+                topMesh.position.y = mesh.geometry.parameters.radius * mesh.scale.y;
+
+                group.add(mesh);
+                group.add(topMesh);
+
+                group.position.set(
+                    (Math.random() - 0.5) * 800,
+                    (Math.random() - 0.2) * 300,
+                    (Math.random() - 0.5) * 1500
+                );
+                
+                scene.add(group);
+                mountains.push(group);
+            }
+
+            // --- YENİ: Pandora Bitki Örtüsü (Dalgalı Zemin ve Biolüminesans) ---
+            const groundGeo = new THREE.PlaneGeometry(15000, 15000, 100, 100);
+            
+            // Zemin vertexlerini rastgele yükseltip engebeli bir arazi yap
+            const pos = groundGeo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                pos.setZ(i, Math.random() * 40); 
+            }
+            groundGeo.computeVertexNormals();
+
+            const groundMat = new THREE.MeshStandardMaterial({ 
+                color: 0x072215, // Koyu orman yeşili
+                roughness: 0.9,
+                flatShading: true
+            });
+            
+            ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -100;
+            scene.add(ground);
+
+            // Zemin Florası (Dev mantarlar ve parlayan ağaçlar)
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x113322, roughness: 0.8 });
+            const glowColors = [0x00ffaa, 0xff00aa, 0x00aaff, 0xaaff00]; // Neon yeşil, pembe, mavi, sarı
+            
+            for(let i = 0; i < 250; i++) {
+                const plantGroup = new THREE.Group();
+                
+                // Gövde
+                const stemGeo = new THREE.CylinderGeometry(1, 3, Math.random() * 40 + 10, 5);
+                const stem = new THREE.Mesh(stemGeo, stemMat);
+                stem.position.y = stem.geometry.parameters.height / 2;
+                
+                // Parlayan Tepe
+                const capGeo = new THREE.SphereGeometry(Math.random() * 6 + 4, 8, 8);
+                const glowColor = glowColors[Math.floor(Math.random() * glowColors.length)];
+                const capMat = new THREE.MeshStandardMaterial({ 
+                    color: glowColor, 
+                    emissive: glowColor, 
+                    emissiveIntensity: 0.5 
+                });
+                const cap = new THREE.Mesh(capGeo, capMat);
+                cap.position.y = stem.geometry.parameters.height;
+                cap.scale.y = 0.6; // Şemsiye/mantar formu
+
+                plantGroup.add(stem);
+                plantGroup.add(cap);
+
+                // Flora yayılımı
+                plantGroup.position.set(
+                    (Math.random() - 0.5) * 3000,
+                    -100, 
+                    (Math.random() - 0.5) * 3000
+                );
+                
+                scene.add(plantGroup);
+                groundPlants.push(plantGroup);
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.05;
+
+            // --- KONTROLLER VE FİZİK ---
+            
+            // A/D için hedef açıları sıfırla
+            let tRoll = 0;
+            let tYawSpeed = 0;
+            
+            // W/S için süzülme fiziği (Tuş bırakıldığında çok yavaşça düzelir)
+            let pitchLerpSpeed = 0.005; // Normal süzülme halinde düzelme hızı (çok yavaş)
+            let tPitch = 0; // Hedef açı nötr
+
+            // W/S: Pitch (Aşağı/Yukarı)
+            if (keys.w) {
+                tPitch = 0.5; // Yukarı tırman
+                pitchLerpSpeed = 0.04; // Tuşa basıldığında daha agresif tepki verir
+            } else if (keys.s) {
+                tPitch = -0.4; // Aşağı dalış
+                pitchLerpSpeed = 0.04;
+            }
+
+            // A/D: Roll & Yaw (Sağa Sola Dönüş)
+            if (keys.a) {
+                tRoll = 0.6; // Sola yat
+                tYawSpeed = 0.02; // Sola dön
+            }
+            if (keys.d) {
+                tRoll = -0.6; // Sağa yat
+                tYawSpeed = -0.02; // Sağa dön
+            }
+
+            // Yumuşak geçişler (Lerp) - Pitch artık tuş bırakıldığında yavaşça 0'a dönecek
+            currentPitch += (tPitch - currentPitch) * pitchLerpSpeed;
+            currentRoll += (tRoll - currentRoll) * 0.05;
+            
+            // Yönü güncelle
+            ikranGroup.rotation.y += tYawSpeed;
+            
+            // Gövde rotasyonu uygula
+            ikranGroup.rotation.z = currentRoll;
+            ikranGroup.rotation.x = currentPitch;
+
+            // İleri hareket (Lokal Z ekseninde negatif yöne)
+            ikranGroup.translateZ(-speed);
+
+            // --- ANİMASYONLAR ---
+            
+            // 1. Kafa hareketi (Vücuttan önce hareket eder, daha keskin döner)
+            // W/S basıldığında kafa daha fazla eğilir
+            headGroup.rotation.x = currentPitch * 0.8; 
+            headGroup.rotation.z = currentRoll * 0.5;
+
+            // 2. Kanat hareketleri (Flapping + Banking)
+            // A tuşuna basılınca sol kanat aşağı, D tuşuna basılınca sağ kanat aşağı iner.
+            // Aynı zamanda doğal bir çırpma animasyonu vardır.
+            const flap = Math.sin(time) * 0.2;
+            
+            let leftWingDip = keys.a ? -0.5 : 0;
+            let rightWingDip = keys.d ? -0.5 : 0; // Açısal aynalama yapıldığı için sağ da - yönde eğilir
+
+            // Kanatların eğilmesini yumuşat
+            leftWingGroup.userData.dip = (leftWingGroup.userData.dip || 0) + (leftWingDip - (leftWingGroup.userData.dip || 0)) * 0.1;
+            rightWingGroup.userData.dip = (rightWingGroup.userData.dip || 0) + (rightWingDip - (rightWingGroup.userData.dip || 0)) * 0.1;
+
+            leftWingGroup.rotation.z = flap + leftWingGroup.userData.dip;
+            rightWingGroup.rotation.z = -flap - rightWingGroup.userData.dip;
+
+            // --- KAMERA TAKİBİ (Third Person) ---
+            // Sürücü büyüdüğü için kamerayı biraz daha geri ve yukarı aldık
+            const relativeCameraOffset = new THREE.Vector3(0, 18, 50); 
+            const cameraOffset = relativeCameraOffset.applyMatrix4(ikranGroup.matrixWorld);
+            
+            camera.position.lerp(cameraOffset, 0.08);
+            camera.lookAt(ikranGroup.position);
+
+            // --- ÇEVRE DÖNGÜSÜ ---
+            // İkran ileri gittikçe arkada kalan dağları öne taşı
+            mountains.forEach(m => {
+                if (m.position.z > ikranGroup.position.z + 200) {
+                    m.position.z -= 1500;
+                    m.position.x = ikranGroup.position.x + (Math.random() - 0.5) * 800;
+                    m.position.y = ikranGroup.position.y + (Math.random() - 0.5) * 400;
+                }
+            });
+
+            // Zemin bitkilerini (Biolüminesans flora) döngüye sok
+            groundPlants.forEach(p => {
+                if (p.position.z > ikranGroup.position.z + 200) {
+                    p.position.z -= 3000;
+                    p.position.x = ikranGroup.position.x + (Math.random() - 0.5) * 3000;
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // Oyunu başlat
+        window.onload = init;
+    </script>
+</body>
+</html>
