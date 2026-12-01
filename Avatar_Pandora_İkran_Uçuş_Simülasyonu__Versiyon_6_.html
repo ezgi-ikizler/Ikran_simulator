@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avatar: Pandora Gökleri — İkran Uçuş Simülasyonu (Versiyon 6)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+            onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #05160a;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            outline: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        .font-pandora {
+            font-family: 'Cinzel', serif;
+        }
+        .glass-panel {
+            background: rgba(5, 22, 10, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            box-shadow: 0 12px 40px rgba(2, 10, 5, 0.78), inset 0 0 20px rgba(16, 185, 129, 0.08);
+        }
+        .menu-btn {
+            background: linear-gradient(135deg, rgba(6, 40, 19, 0.85), rgba(10, 58, 29, 0.75));
+            border: 1px solid rgba(52, 211, 153, 0.42);
+            box-shadow: 0 8px 28px rgba(2, 12, 6, 0.7), inset 0 0 14px rgba(52, 211, 153, 0.14);
+            transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .menu-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            border-color: rgba(110, 231, 183, 0.85);
+            box-shadow: 0 12px 34px rgba(16, 185, 129, 0.32), inset 0 0 20px rgba(52, 211, 153, 0.26);
+        }
+        .menu-btn:active {
+            transform: scale(0.98);
+        }
+        .option-pill {
+            background: rgba(8, 32, 16, 0.72);
+            border: 1px solid rgba(52, 211, 153, 0.24);
+            transition: all 0.18s ease;
+        }
+        .option-pill:hover {
+            border-color: rgba(110, 231, 183, 0.55);
+            background: rgba(12, 48, 24, 0.85);
+        }
+        .option-pill.active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.32), rgba(79, 70, 229, 0.28));
+            border-color: #6ee7b7;
+            box-shadow: 0 0 16px rgba(52, 211, 153, 0.32);
+        }
+        .key-cap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 1.65rem;
+            padding: 0.14rem 0.45rem;
+            border-radius: 0.375rem;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(52, 211, 153, 0.42);
+            color: #6ee7b7;
+            font-weight: 700;
+            font-size: 0.78rem;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.18);
+        }
+        .key-cap-indigo {
+            background: rgba(99, 102, 241, 0.22);
+            border-color: rgba(129, 140, 248, 0.55);
+            color: #c7d2fe;
+        }
+        /* Custom sleek scrollbar for side panel */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(4, 18, 8, 0.4);
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(52, 211, 153, 0.38);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body tabindex="0">
+
+    <!-- ======================================================================= -->
+    <!-- 1. MAIN MENU OVERLAY (GİRİŞ EKRANI)                                     -->
+    <!-- ======================================================================= -->
+    <div id="screen-menu" class="fixed inset-0 z-30 flex flex-col items-center justify-between py-10 px-4 pointer-events-none">
+        <!-- Top Subtle Version Pill -->
+        <div class="glass-panel rounded-full px-4 py-1.5 flex items-center gap-2 pointer-events-auto">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-xs font-semibold tracking-widest text-emerald-200 uppercase">Versiyon 6 • Kişiselleştirme &amp; Uçuş</span>
+        </div>
+
+        <!-- Center Title & 3 Main Buttons -->
+        <div class="flex flex-col items-center text-center max-w-lg w-full pointer-events-auto">
+            <p class="text-xs sm:text-sm uppercase tracking-[0.32em] text-emerald-300/90 font-semibold mb-2">
+                Frontiers of Pandora
+            </p>
+            <h1 class="font-pandora text-4xl sm:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-emerald-100 via-teal-200 to-emerald-400 drop-shadow-[0_4px_24px_rgba(16,185,129,0.45)] leading-tight">
+                PANDORA GÖKLERİ
+            </h1>
+            <p class="text-xs sm:text-sm text-emerald-100/80 mt-3 mb-8 max-w-md">
+                Kendi Na'vi savaşçını ve üç renkli İkran'ını özelleştir; ardından Hallelujah Dağları üzerinde gökyüzüne hükmet.
+            </p>
+
+            <!-- 3 Primary Options: AVATAR, İKRAN, OYNA -->
+            <div class="flex flex-col gap-3.5 w-full max-w-xs">
+                <button id="btn-open-avatar" class="menu-btn rounded-2xl py-3.5 px-6 flex items-center justify-between text-left cursor-pointer group">
+                    <div>
+                        <div class="font-pandora text-lg font-bold text-emerald-100 tracking-wider group-hover:text-white">AVATAR</div>
+                        <div class="text-[11px] text-emerald-300/80">Cinsiyet, klan, saç, kuru &amp; kıyafet</div>
+                    </div>
+                    <span class="text-emerald-300 text-lg font-bold group-hover:translate-x-1 transition-transform">→</span>
+                </button>
+
+                <button id="btn-open-ikran" class="menu-btn rounded-2xl py-3.5 px-6 flex items-center justify-between text-left cursor-pointer group">
+                    <div>
+                        <div class="font-pandora text-lg font-bold text-indigo-200 tracking-wider group-hover:text-white">İKRAN</div>
+                        <div class="text-[11px] text-indigo-300/85">Üç renkli kanat ve gövde görünümü</div>
+                    </div>
+                    <span class="text-indigo-300 text-lg font-bold group-hover:translate-x-1 transition-transform">→</span>
+                </button>
+
+                <button id="btn-start-play" class="rounded-2xl py-4 px-6 flex items-center justify-between text-left cursor-pointer group bg-gradient-to-r from-emerald-600/90 via-teal-600/90 to-indigo-600/90 border border-emerald-300/70 shadow-[0_10px_34px_rgba(16,185,129,0.42)] hover:scale-[1.03] active:scale-[0.98] transition-all">
+                    <div>
+                        <div class="font-pandora text-xl font-extrabold text-white tracking-widest">OYNA</div>
+                        <div class="text-[11px] text-emerald-100">Pandora göklerinde uçuşa başla</div>
+                    </div>
+                    <span class="text-white text-xl font-bold group-hover:translate-x-1 transition-transform">▶</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Live Summary Strip -->
+        <div class="glass-panel rounded-xl px-4 py-2 text-[11px] sm:text-xs text-emerald-200/90 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
+            <span>Seçili Na'vi: <strong id="menu-summary-avatar" class="text-emerald-300">Kadın — Orman Avcısı (Omatikaya)</strong></span>
+            <span class="text-emerald-600">•</span>
+            <span>Seçili İkran: <strong id="menu-summary-ikran" class="text-indigo-300">Gece Morciverti, Safir &amp; Lavanta</strong></span>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- 2. AVATAR CUSTOMIZATION OVERLAY (360° STANDING VIEW)                    -->
+    <!-- ======================================================================= -->
+    <div id="screen-avatar" class="fixed inset-0 z-30 hidden pointer-events-none">
+        <!-- Top Header -->
+        <div class="fixed top-4 left-4 right-4 flex items-center justify-between pointer-events-auto">
+            <div class="glass-panel rounded-xl px-4 py-2.5">
+                <h2 class="font-pandora text-base sm:text-lg font-bold text-emerald-200 tracking-wider">NA'Vİ KİŞİSELLEŞTİRME</h2>
+                <p class="text-[11px] text-emerald-300/80">Karakter 360° döner • Fareyle sürükleyerek istediğin açıdan incele</p>
+            </div>
+            <button id="btn-avatar-back" class="menu-btn rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-emerald-100 cursor-pointer">
+                ✓ Kaydet ve Menüye Dön
+            </button>
+        </div>
+
+        <!-- Right/Bottom Customization Panel -->
+        <div class="fixed bottom-3 left-3 right-3 sm:left-auto sm:top-20 sm:bottom-4 sm:right-4 sm:w-96 glass-panel rounded-2xl p-4 flex flex-col gap-3.5 max-h-[54vh] sm:max-h-none overflow-y-auto custom-scroll pointer-events-auto">
+            <!-- 1. Gender & Body -->
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1.5">1. Cinsiyet &amp; Vücut Yapısı</div>
+                <div id="opts-gender" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+            <!-- 2. Clan -->
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1.5">2. Klan Kökeni</div>
+                <div id="opts-clan" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+            <!-- 3. Hairstyle -->
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1.5">3. Saç Stili</div>
+                <div id="opts-hair" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+            <!-- 4. Kuru Ornament -->
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1.5">4. Kuru (Sinir Bağı) Süslemesi</div>
+                <div id="opts-kuru" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+            <!-- 5. Outfit -->
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1.5">5. Klan Kıyafeti</div>
+                <div id="opts-outfit" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- 3. İKRAN CUSTOMIZATION OVERLAY (360° SOLO VIEW, 3-COLOR SYSTEM)         -->
+    <!-- ======================================================================= -->
+    <div id="screen-ikran" class="fixed inset-0 z-30 hidden pointer-events-none">
+        <!-- Top Header -->
+        <div class="fixed top-4 left-4 right-4 flex items-center justify-between pointer-events-auto">
+            <div class="glass-panel rounded-xl px-4 py-2.5">
+                <h2 class="font-pandora text-base sm:text-lg font-bold text-indigo-200 tracking-wider">İKRAN RENK ÖZELLEŞTİRME</h2>
+                <p class="text-[11px] text-indigo-200/80">Gövde, kanat zarı ve biyolüminesans desenleri bir arada görünür</p>
+            </div>
+            <button id="btn-ikran-back" class="menu-btn rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-emerald-100 cursor-pointer">
+                ✓ Kaydet ve Menüye Dön
+            </button>
+        </div>
+
+        <!-- Right/Bottom Ikran Color Panel -->
+        <div class="fixed bottom-3 left-3 right-3 sm:left-auto sm:top-20 sm:bottom-4 sm:w-96 glass-panel rounded-2xl p-4 flex flex-col gap-4 max-h-[54vh] sm:max-h-none overflow-y-auto custom-scroll pointer-events-auto">
+            <!-- 6 Tri-Color Combinations -->
+            <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-2">Üçlü Renk Kombinasyonları (6 Seçenek)</div>
+                <div id="opts-ikran-presets" class="grid grid-cols-1 gap-2"></div>
+            </div>
+
+            <!-- Individual 3-Channel Swatches -->
+            <div class="border-t border-emerald-500/20 pt-3 space-y-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Tekil Renk Katmanları (3 Renk Birlikte)</div>
+                <div>
+                    <div class="text-[11px] text-emerald-100/80 mb-1">1. Gövde &amp; Kanat Kemiği Ana Rengi</div>
+                    <div id="swatches-primary" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-emerald-100/80 mb-1">2. Yarı Saydam Kanat Zarı Rengi</div>
+                    <div id="swatches-membrane" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-emerald-100/80 mb-1">3. Biyolüminesans Desen &amp; Parıltı Rengi</div>
+                    <div id="swatches-pattern" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- 4. FLIGHT HUD OVERLAY (OYNA / UÇUŞ MODU)                                -->
+    <!-- ======================================================================= -->
+    <div id="screen-flight" class="fixed inset-0 z-20 hidden pointer-events-none">
+        <!-- Top-Left Telemetry -->
+        <div id="hud-top" class="fixed top-4 left-4 pointer-events-none flex flex-col gap-2 max-w-[90vw]">
+            <div class="glass-panel rounded-xl px-4 py-2.5 flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399]"></span>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs sm:text-sm font-bold tracking-wider text-emerald-300 uppercase">PANDORA UÇUŞU</span>
+                        <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-500/35 border border-indigo-400/60 text-indigo-200">V6</span>
+                    </div>
+                    <div class="text-xs text-emerald-100/90 mt-1 flex flex-wrap items-center gap-2.5">
+                        <span>Durum: <strong id="flight-status" class="text-emerald-300">İleri Süzülüş</strong></span>
+                        <span class="text-emerald-600/60">|</span>
+                        <span>İrtifa: <strong id="hud-alt" class="text-teal-200">95m</strong></span>
+                        <span class="text-emerald-600/60">|</span>
+                        <span>Hız: <strong id="hud-spd" class="text-emerald-200">76 km/s</strong></span>
+                        <span class="text-emerald-600/60">|</span>
+                        <span>Yön: <strong id="hud-hdg" class="text-cyan-200">0° K</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top-Right Return to Menu & Hide HUD -->
+        <div class="fixed top-4 right-4 flex items-center gap-2 pointer-events-auto">
+            <button id="toggle-hud-btn" class="glass-panel hover:bg-emerald-950/80 active:scale-95 transition rounded-xl px-3 py-2 text-xs font-medium text-emerald-200 cursor-pointer">
+                Gizle (H)
+            </button>
+            <button id="btn-flight-menu" class="menu-btn rounded-xl px-3.5 py-2 text-xs font-semibold text-emerald-100 cursor-pointer">
+                ← Menüye Dön
+            </button>
+        </div>
+
+        <!-- Bottom-Left Controls -->
+        <div id="hud-bottom" class="fixed bottom-4 left-4 pointer-events-none max-w-[94vw]">
+            <div class="glass-panel rounded-xl px-4 py-3 text-xs sm:text-sm text-emerald-50/90 space-y-1.5">
+                <div class="flex items-center gap-2">
+                    <span class="key-cap">W</span><span class="text-emerald-500/70">/</span><span class="key-cap">S</span>
+                    <span>: Normal Yüksel / Alçal</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="key-cap key-cap-indigo">Q</span><span class="text-emerald-500/70">/</span><span class="key-cap key-cap-indigo">X</span>
+                    <span>: <strong class="text-indigo-300">Hızlı Yüksel (Q)</strong> / <strong class="text-fuchsia-300">Ani Pike Dalışı (X)</strong></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="key-cap">A</span><span class="text-emerald-500/70">/</span><span class="key-cap">D</span>
+                    <span>: Sola / Sağa Dön (Yeni yönde POV devam eder)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="key-cap">A</span>+<span class="key-cap">D</span>
+                    <span class="text-emerald-600/60 mx-1">|</span>
+                    <span class="key-cap">E</span>
+                    <span>: Ters Uçuş / Havada Ters Takla</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function initApp() {
+            if (typeof THREE === 'undefined') {
+                setTimeout(initApp, 60);
+                return;
+            }
+
+            window.focus();
+            document.body.focus();
+            window.addEventListener('pointerdown', () => {
+                window.focus();
+                document.body.focus();
+            });
+
+            // =========================================================================
+            // 1. CUSTOMIZATION DATA & STATE (4+ OPTIONS PER CATEGORY)
+            // =========================================================================
+            const GENDER_OPTIONS = [
+                { id: 'fem_hunter', label: 'Kadın — Orman Avcısı', isFemale: true, shoulderW: 0.94, chestScale: 0.95, waistScale: 0.88, limbScale: 0.94, heightScale: 0.97 },
+                { id: 'fem_warrior', label: 'Kadın — Gökyüzü Savaşçısı', isFemale: true, shoulderW: 1.05, chestScale: 1.04, waistScale: 0.94, limbScale: 1.02, heightScale: 1.01 },
+                { id: 'male_scout', label: 'Erkek — Usta İzci', isFemale: false, shoulderW: 1.16, chestScale: 1.12, waistScale: 0.96, limbScale: 1.06, heightScale: 1.04 },
+                { id: 'male_guard', label: 'Erkek — Klan Muhafızı', isFemale: false, shoulderW: 1.28, chestScale: 1.24, waistScale: 1.05, limbScale: 1.16, heightScale: 1.08 }
+            ];
+
+            const CLAN_OPTIONS = [
+                { id: 'omatikaya', label: 'Omatikaya', skinBase: '#1b6ca8', stripe: '#0b2f52', bioDot: '#67e8f9', emissive: 0x1e3a8a, patternType: 'dots' },
+                { id: 'metkayina', label: 'Metkayina', skinBase: '#16878c', stripe: '#0a4a52', bioDot: '#99f6e4', emissive: 0x115e59, patternType: 'waves' },
+                { id: 'aranahe', label: 'Aranahe', skinBase: '#3b499e', stripe: '#1e1b4b', bioDot: '#f0abfc', emissive: 0x312e81, patternType: 'diamonds' },
+                { id: 'zeswa', label: 'Zeswa', skinBase: '#194a8d', stripe: '#091e42', bioDot: '#fde047', emissive: 0x172554, patternType: 'warpaint' }
+            ];
+
+            const HAIR_OPTIONS = [
+                { id: 'classic_braid', label: 'Klasik Savaşçı Örgüsü' },
+                { id: 'high_ponytail', label: 'Yüksek At Kuyruğu' },
+                { id: 'mohawk_braid', label: 'Yan Kazımalı Mohikan' },
+                { id: 'flowing_beads', label: 'Dalgalı Serbest & Boncuk' }
+            ];
+
+            const KURU_OPTIONS = [
+                { id: 'bone_feather', label: 'Kemik & Orman Tüyü', ringHex: 0xf1f5f9, tipHex: 0x34d399, accentHex: 0x22d3ee },
+                { id: 'eywa_crystal', label: 'Eywa Kristali', ringHex: 0xcbd5e1, tipHex: 0xe879f9, accentHex: 0xa855f7 },
+                { id: 'gold_rings', label: 'Altın Klan Halkaları', ringHex: 0xfbbf24, tipHex: 0xf59e0b, accentHex: 0xfef08a },
+                { id: 'pearl_shell', label: 'Sedef Kabuk & İnci', ringHex: 0x99f6e4, tipHex: 0x38bdf8, accentHex: 0xf8fafc }
+            ];
+
+            const OUTFIT_OPTIONS = [
+                { id: 'omatikaya_hunt', label: 'Omatikaya Avcı Takımı', primaryHex: 0x78350f, secondaryHex: 0x14532d, trimHex: 0x34d399 },
+                { id: 'aranahe_silk', label: 'Aranahe İpek Zırhı', primaryHex: 0x581c87, secondaryHex: 0x86198f, trimHex: 0xfbbf24 },
+                { id: 'zeswa_nomad', label: 'Zeswa Göçebe Derisi', primaryHex: 0x7f1d1d, secondaryHex: 0x451a03, trimHex: 0xf97316 },
+                { id: 'eywa_ceremony', label: 'Eywa Tören Kıyafeti', primaryHex: 0xd1fae5, secondaryHex: 0x0f766e, trimHex: 0x38bdf8 }
+            ];
+
+            // Tri-color presets for Ikran (all 3 colors simultaneously visible!)
+            const IKRAN_PRESETS = [
+                { id: 'night_indigo', label: 'Gece Morciverti, Safir & Lavanta', primary: '#1d3587', membrane: '#342b99', pattern: '#c084fc' },
+                { id: 'royal_turquoise', label: 'Kraliyet Turkuazı, Zümrüt & Altın', primary: '#0d9488', membrane: '#059669', pattern: '#fde047' },
+                { id: 'volcanic_crimson', label: 'Volkanik Kızıl, Kehribar & Altın', primary: '#991b1b', membrane: '#d97706', pattern: '#fef08a' },
+                { id: 'coral_violet', label: 'Mercan, Eflatun & Neon Turkuaz', primary: '#be185d', membrane: '#5b21b6', pattern: '#22d3ee' },
+                { id: 'forest_jade', label: 'Orman Zümrüdü, Yeşim & Güneş', primary: '#14532d', membrane: '#10b981', pattern: '#bef264' },
+                { id: 'storm_navy', label: 'Fırtına Çiviti, Gümüş & Buz Mavisi', primary: '#1e293b', membrane: '#3b82f6', pattern: '#bae6fd' }
+            ];
+
+            const PRIMARY_SWATCHES = ['#1d3587', '#0d9488', '#991b1b', '#be185d', '#14532d', '#1e293b', '#4c1d95', '#9a3412'];
+            const MEMBRANE_SWATCHES = ['#342b99', '#059669', '#d97706', '#5b21b6', '#10b981', '#3b82f6', '#0284c7', '#db2777'];
+            const PATTERN_SWATCHES = ['#c084fc', '#fde047', '#fef08a', '#22d3ee', '#bef264', '#bae6fd', '#f472b6', '#34d399'];
+
+            const state = {
+                mode: 'menu', // 'menu' | 'avatar' | 'ikran' | 'flight'
+                gender: GENDER_OPTIONS[0],
+                clan: CLAN_OPTIONS[0],
+                hair: HAIR_OPTIONS[0],
+                kuru: KURU_OPTIONS[0],
+                outfit: OUTFIT_OPTIONS[0],
+                ikranPresetName: IKRAN_PRESETS[0].label,
+                ikranColors: {
+                    primary: IKRAN_PRESETS[0].primary,
+                    membrane: IKRAN_PRESETS[0].membrane,
+                    pattern: IKRAN_PRESETS[0].pattern
+                }
+            };
+
+            // =========================================================================
+            // 2. PROCEDURAL TEXTURES (DYNAMICALLY UPDATED BY CUSTOMIZATION)
+            // =========================================================================
+            function adjustHex(hex, amt) {
+                const c = new THREE.Color(hex);
+                c.offsetHSL(0, 0, amt);
+                return '#' + c.getHexString();
+            }
+
+            function createIkranSkinTexture(primaryHex, patternHex) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                const grad = ctx.createLinearGradient(0, 0, 512, 512);
+                grad.addColorStop(0, adjustHex(primaryHex, -0.1));
+                grad.addColorStop(0.5, primaryHex);
+                grad.addColorStop(1, adjustHex(primaryHex, 0.08));
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 512);
+
+                // Dark organic tiger stripes
+                ctx.fillStyle = 'rgba(6, 10, 22, 0.56)';
+                for (let i = 0; i < 18; i++) {
+                    const y = i * 30;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.bezierCurveTo(170, y + 18, 340, y - 18, 512, y + 6);
+                    ctx.lineTo(512, y + 16);
+                    ctx.bezierCurveTo(340, y - 6, 170, y + 28, 0, y + 12);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Scale texture
+                for (let i = 0; i < 850; i++) {
+                    const x = Math.random() * 512;
+                    const y = Math.random() * 512;
+                    const r = 1.4 + Math.random() * 2.2;
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.24)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Bioluminescent pattern spots in chosen 3rd color
+                const patColor = new THREE.Color(patternHex);
+                const rC = Math.round(patColor.r * 255);
+                const gC = Math.round(patColor.g * 255);
+                const bC = Math.round(patColor.b * 255);
+
+                for (let i = 0; i < 85; i++) {
+                    const x = Math.random() * 512;
+                    const y = Math.random() * 512;
+                    const r = 2.2 + Math.random() * 4.2;
+                    const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 2.2);
+                    glow.addColorStop(0, `rgba(${rC}, ${gC}, ${bC}, 0.96)`);
+                    glow.addColorStop(0.5, `rgba(${rC}, ${gC}, ${bC}, 0.45)`);
+                    glow.addColorStop(1, `rgba(${rC}, ${gC}, ${bC}, 0)`);
+                    ctx.fillStyle = glow;
+                    ctx.beginPath();
+                    ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                return tex;
+            }
+
+            function createWingMembraneTexture(primaryHex, membraneHex, patternHex) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1024;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                // Blend primary at bone root into membrane color across span
+                const grad = ctx.createLinearGradient(0, 0, 1024, 380);
+                grad.addColorStop(0, primaryHex);
+                grad.addColorStop(0.38, membraneHex);
+                grad.addColorStop(0.78, adjustHex(membraneHex, 0.06));
+                grad.addColorStop(1, adjustHex(primaryHex, 0.05));
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 1024, 512);
+
+                // Dark tiger bands
+                ctx.fillStyle = 'rgba(6, 8, 22, 0.5)';
+                for (let i = 0; i < 14; i++) {
+                    const x = i * 76;
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.quadraticCurveTo(x + 25, 250, x - 15, 512);
+                    ctx.lineTo(x + 22, 512);
+                    ctx.quadraticCurveTo(x + 55, 250, x + 32, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Organic veins
+                ctx.strokeStyle = 'rgba(10, 10, 28, 0.58)';
+                for (let v = 0; v < 110; v++) {
+                    ctx.lineWidth = 0.8 + Math.random() * 1.8;
+                    let vx = Math.random() * 1024;
+                    let vy = Math.random() * 140;
+                    ctx.beginPath();
+                    ctx.moveTo(vx, vy);
+                    for (let step = 0; step < 8; step++) {
+                        vx += (Math.random() - 0.48) * 45;
+                        vy += 35 + Math.random() * 35;
+                        ctx.lineTo(vx, vy);
+                    }
+                    ctx.stroke();
+                }
+
+                // Bioluminescent 3rd-color spots & veins
+                const patColor = new THREE.Color(patternHex);
+                const rC = Math.round(patColor.r * 255);
+                const gC = Math.round(patColor.g * 255);
+                const bC = Math.round(patColor.b * 255);
+
+                for (let i = 0; i < 165; i++) {
+                    const x = Math.random() * 1024;
+                    const y = Math.random() * 512;
+                    const r = 2.2 + Math.random() * 5.8;
+                    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.3);
+                    g.addColorStop(0, `rgba(${rC}, ${gC}, ${bC}, 0.94)`);
+                    g.addColorStop(0.55, `rgba(${rC}, ${gC}, ${bC}, 0.42)`);
+                    g.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(x, y, r * 2.3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            function createNaviSkinTexture(clan) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                ctx.fillStyle = clan.skinBase;
+                ctx.fillRect(0, 0, 256, 256);
+
+                // Clan stripes / wave markings
+                ctx.fillStyle = clan.stripe;
+                if (clan.patternType === 'waves') {
+                    for (let y = 0; y < 256; y += 22) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y);
+                        ctx.bezierCurveTo(85, y + 10, 170, y - 10, 256, y);
+                        ctx.lineTo(256, y + 8);
+                        ctx.bezierCurveTo(170, y - 2, 85, y + 18, 0, y + 8);
+                        ctx.fill();
+                    }
+                } else {
+                    for (let y = 0; y < 256; y += 18) {
+                        ctx.fillRect(0, y, 256, 7);
+                    }
+                }
+
+                // Clan bioluminescent markings
+                ctx.fillStyle = clan.bioDot;
+                if (clan.patternType === 'warpaint') {
+                    for (let i = 0; i < 28; i++) {
+                        const x = (i * 37) % 240 + 8;
+                        const y = (i * 53) % 240 + 8;
+                        ctx.fillRect(x, y, 10, 2.5);
+                    }
+                }
+                for (let i = 0; i < 95; i++) {
+                    ctx.beginPath();
+                    ctx.arc(Math.random() * 256, Math.random() * 256, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            function createDarkForestSkyTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+
+                const grad = ctx.createLinearGradient(0, 0, 0, 512);
+                grad.addColorStop(0.0, '#041207');
+                grad.addColorStop(0.28, '#08210e');
+                grad.addColorStop(0.49, '#0f3618');
+                grad.addColorStop(0.68, '#09240f');
+                grad.addColorStop(1.0, '#030f06');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 512);
+
+                for (let r = 0; r < 14; r++) {
+                    const rx = Math.random() * 512;
+                    const rayGrad = ctx.createLinearGradient(rx, 0, rx + 45, 340);
+                    rayGrad.addColorStop(0, 'rgba(52, 211, 153, 0.09)');
+                    rayGrad.addColorStop(1, 'rgba(6, 78, 59, 0)');
+                    ctx.fillStyle = rayGrad;
+                    ctx.fillRect(rx - 22, 0, 64, 340);
+                }
+
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            function createPolyphemusTexture() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 256;
+                const ctx = canvas.getContext('2d');
+
+                const grad = ctx.createLinearGradient(0, 0, 0, 256);
+                grad.addColorStop(0, '#062612');
+                grad.addColorStop(0.3, '#0e4724');
+                grad.addColorStop(0.55, '#2d7a4b');
+                grad.addColorStop(0.8, '#093018');
+                grad.addColorStop(1, '#021208');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 256);
+
+                for (let y = 0; y < 256; y += 10) {
+                    ctx.fillStyle = y % 20 === 0 ? 'rgba(110, 231, 183, 0.12)' : 'rgba(3, 18, 8, 0.35)';
+                    ctx.fillRect(0, y, 512, 5);
+                }
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            // =========================================================================
+            // 3. THREE.JS SCENE, RENDERER & LIGHTING
+            // =========================================================================
+            const scene = new THREE.Scene();
+            const darkForestColor = new THREE.Color(0x0a2611);
+            scene.background = darkForestColor;
+            scene.fog = new THREE.FogExp2(0x0a2611, 0.00115);
+
+            const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2600);
+            const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.1;
+            document.body.appendChild(renderer.domElement);
+
+            const hemiLight = new THREE.HemisphereLight(0x4ade80, 0x051c0c, 1.4);
+            scene.add(hemiLight);
+
+            const sunLight = new THREE.DirectionalLight(0xa7f3d0, 1.4);
+            sunLight.position.set(220, 420, 180);
+            scene.add(sunLight);
+
+            const rimLight = new THREE.DirectionalLight(0x34d399, 0.8);
+            rimLight.position.set(-180, -80, -160);
+            scene.add(rimLight);
+
+            const showcaseSpotLight = new THREE.PointLight(0x6ee7b7, 1.8, 32);
+            scene.add(showcaseSpotLight);
+
+            // =========================================================================
+            // 4. SKY DOME & POLYPHEMUS
+            // =========================================================================
+            const skyGroup = new THREE.Group();
+            scene.add(skyGroup);
+
+            const skyDome = new THREE.Mesh(
+                new THREE.SphereGeometry(2100, 32, 24),
+                new THREE.MeshBasicMaterial({ map: createDarkForestSkyTexture(), side: THREE.BackSide, fog: false })
+            );
+            skyGroup.add(skyDome);
+
+            const polyphemus = new THREE.Mesh(
+                new THREE.SphereGeometry(165, 40, 40),
+                new THREE.MeshStandardMaterial({
+                    map: createPolyphemusTexture(),
+                    roughness: 0.82,
+                    emissive: new THREE.Color(0x062914),
+                    emissiveIntensity: 0.4,
+                    fog: false
+                })
+            );
+            polyphemus.position.set(480, 410, -1350);
+            polyphemus.rotation.z = 0.24;
+            skyGroup.add(polyphemus);
+
+            const polyphemusRing = new THREE.Mesh(
+                new THREE.RingGeometry(205, 300, 64),
+                new THREE.MeshBasicMaterial({
+                    color: 0x34d399,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.16,
+                    fog: false
+                })
+            );
+            polyphemusRing.rotation.x = Math.PI / 2.35;
+            polyphemus.add(polyphemusRing);
+
+            // =========================================================================
+            // 5. MODULAR NA'VI CHARACTER BUILDER (STANDING & RIDING POSES)
+            // =========================================================================
+            const naviSkinMat = new THREE.MeshStandardMaterial({
+                map: createNaviSkinTexture(state.clan),
+                roughness: 0.36,
+                emissive: new THREE.Color(state.clan.emissive),
+                emissiveIntensity: 0.3
+            });
+
+            function buildNaviCharacter(poseMode) {
+                // poseMode: 'standing' (Avatar Customization) | 'riding' (Mounted on Ikran)
+                const g = state.gender;
+                const outfit = state.outfit;
+                const hair = state.hair;
+                const kuru = state.kuru;
+
+                const root = new THREE.Group();
+                root.scale.setScalar(g.heightScale);
+
+                const clothPrimaryMat = new THREE.MeshStandardMaterial({ color: outfit.primaryHex, roughness: 0.82 });
+                const clothSecondaryMat = new THREE.MeshStandardMaterial({ color: outfit.secondaryHex, roughness: 0.78 });
+                const trimGlowMat = new THREE.MeshBasicMaterial({ color: outfit.trimHex });
+                const hairMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.48 });
+                const eyeAmberMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+                const kuruRingMat = new THREE.MeshStandardMaterial({ color: kuru.ringHex, roughness: 0.3, metalness: 0.4 });
+                const kuruTipMat = new THREE.MeshBasicMaterial({ color: kuru.tipHex });
+                const kuruAccentMat = new THREE.MeshBasicMaterial({ color: kuru.accentHex });
+
+                // --- Pelvis / Hips ---
+                const pelvisY = poseMode === 'standing' ? 1.05 : 0.16;
+                const hips = new THREE.Mesh(new THREE.SphereGeometry(0.19 * g.waistScale, 16, 16), naviSkinMat);
+                hips.scale.set(1.08, 0.86, 0.9);
+                hips.position.set(0, pelvisY, 0);
+                root.add(hips);
+
+                // --- Outfit Belt & Loincloth ---
+                const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.185 * g.waistScale, 0.195 * g.waistScale, 0.09, 16), clothSecondaryMat);
+                belt.position.set(0, pelvisY + 0.05, 0);
+                root.add(belt);
+
+                const beltTrim = new THREE.Mesh(new THREE.TorusGeometry(0.19 * g.waistScale, 0.014, 8, 20), trimGlowMat);
+                beltTrim.rotation.x = Math.PI / 2;
+                beltTrim.position.set(0, pelvisY + 0.05, 0);
+                root.add(beltTrim);
+
+                const frontFlap = new THREE.Mesh(new THREE.BoxGeometry(0.22 * g.waistScale, 0.42, 0.03), clothPrimaryMat);
+                frontFlap.position.set(0, pelvisY - 0.18, -0.16 * g.waistScale);
+                frontFlap.rotation.x = poseMode === 'standing' ? -0.08 : -0.55;
+                root.add(frontFlap);
+
+                const backFlap = new THREE.Mesh(new THREE.ConeGeometry(0.23 * g.waistScale, 0.46, 12), clothPrimaryMat);
+                backFlap.position.set(0, pelvisY - 0.18, 0.15 * g.waistScale);
+                backFlap.rotation.x = poseMode === 'standing' ? 0.12 : 0.45;
+                root.add(backFlap);
+
+                // --- Na'vi Tail ---
+                const tailCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, pelvisY - 0.02, 0.14),
+                    new THREE.Vector3(0.04, pelvisY - 0.35, 0.34),
+                    new THREE.Vector3(-0.04, pelvisY - 0.72, 0.42)
+                ]);
+                const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 12, 0.024, 8, false), naviSkinMat);
+                root.add(tailMesh);
+
+                // --- Torso Pivot ---
+                const torsoPivot = new THREE.Group();
+                torsoPivot.position.set(0, pelvisY + 0.06, 0);
+                if (poseMode === 'riding') {
+                    torsoPivot.rotation.x = -0.46;
+                }
+                root.add(torsoPivot);
+
+                // Abdomen
+                const waist = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.15 * g.chestScale, 0.145 * g.waistScale, 0.34, 16),
+                    naviSkinMat
+                );
+                waist.position.y = 0.17;
+                torsoPivot.add(waist);
+
+                // Upper Chest / Shoulders
+                const chest = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.195 * g.shoulderW, 0.15 * g.chestScale, 0.38, 16),
+                    naviSkinMat
+                );
+                chest.scale.set(1.06, 1, 0.84);
+                chest.position.y = 0.49;
+                torsoPivot.add(chest);
+
+                // Gender-specific & Outfit-specific Chest Garments
+                if (g.isFemale) {
+                    const chestWrap = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.20 * g.shoulderW, 0.19 * g.chestScale, 0.17, 16),
+                        clothPrimaryMat
+                    );
+                    chestWrap.scale.set(1.07, 1, 0.88);
+                    chestWrap.position.y = 0.48;
+                    torsoPivot.add(chestWrap);
+
+                    const wrapBorder = new THREE.Mesh(
+                        new THREE.TorusGeometry(0.195 * g.shoulderW, 0.012, 8, 20),
+                        trimGlowMat
+                    );
+                    wrapBorder.rotation.x = Math.PI / 2;
+                    wrapBorder.scale.set(1.05, 0.88, 1);
+                    wrapBorder.position.y = 0.55;
+                    torsoPivot.add(wrapBorder);
+                }
+
+                // Additional Outfit Armor / Mantle Details
+                if (outfit.id === 'aranahe_silk' || outfit.id === 'zeswa_nomad') {
+                    // Asymmetric Warrior Pauldron & Diagonal Sash
+                    const sash = new THREE.Mesh(new THREE.TorusGeometry(0.22 * g.shoulderW, 0.025, 8, 20), clothSecondaryMat);
+                    sash.position.set(0, 0.48, 0);
+                    sash.rotation.set(0.4, 0.3, 0.72);
+                    torsoPivot.add(sash);
+
+                    const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.12 * g.shoulderW, 12, 12, 0, Math.PI), clothSecondaryMat);
+                    pauldron.position.set(-0.22 * g.shoulderW, 0.62, 0);
+                    pauldron.rotation.z = 0.45;
+                    torsoPivot.add(pauldron);
+                } else if (outfit.id === 'eywa_ceremony') {
+                    // Ceremonial Feathered Collar Mantle
+                    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18 * g.shoulderW, 0.032, 8, 20), clothPrimaryMat);
+                    collar.rotation.x = Math.PI / 2.1;
+                    collar.position.set(0, 0.64, 0);
+                    torsoPivot.add(collar);
+                }
+
+                // Glowing Clan Necklace
+                const necklace = new THREE.Mesh(new THREE.TorusGeometry(0.15 * g.shoulderW, 0.016, 8, 18), trimGlowMat);
+                necklace.rotation.x = Math.PI / 2.2;
+                necklace.position.set(0, 0.65, -0.02);
+                torsoPivot.add(necklace);
+
+                // --- Neck & Head ---
+                const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.14, 12), naviSkinMat);
+                neck.position.set(0, 0.71, -0.01);
+                torsoPivot.add(neck);
+
+                const headGroup = new THREE.Group();
+                headGroup.position.set(0, 0.83, -0.02);
+                if (poseMode === 'riding') {
+                    headGroup.rotation.x = 0.36;
+                }
+                torsoPivot.add(headGroup);
+
+                const skull = new THREE.Mesh(new THREE.SphereGeometry(0.148, 18, 18), naviSkinMat);
+                skull.scale.set(0.88, 1.1, 0.96);
+                headGroup.add(skull);
+
+                // Luminous Amber Eyes & Pointed Na'vi Ears
+                [-1, 1].forEach(side => {
+                    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), eyeAmberMat);
+                    eye.position.set(side * 0.052, 0.015, -0.132);
+                    headGroup.add(eye);
+
+                    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.15, 6), naviSkinMat);
+                    ear.position.set(side * 0.145, 0.03, 0.02);
+                    ear.rotation.z = -side * 0.78;
+                    ear.rotation.x = -0.32;
+                    headGroup.add(ear);
+                });
+
+                // --- 4 Distinct Hairstyles ---
+                if (hair.id === 'classic_braid') {
+                    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.154, 16, 16), hairMat);
+                    cap.position.set(0, 0.02, 0.025);
+                    headGroup.add(cap);
+
+                    [-1, 1].forEach(side => {
+                        const sideLock = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.008, 0.36, 8), hairMat);
+                        sideLock.position.set(side * 0.11, -0.14, -0.07);
+                        sideLock.rotation.z = side * 0.08;
+                        headGroup.add(sideLock);
+                    });
+                } else if (hair.id === 'high_ponytail') {
+                    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.154, 16, 16), hairMat);
+                    cap.position.set(0, 0.02, 0.02);
+                    headGroup.add(cap);
+
+                    const topKnot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), trimGlowMat);
+                    topKnot.position.set(0, 0.16, 0.06);
+                    headGroup.add(topKnot);
+
+                    const tailCurveHair = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(0, 0.16, 0.07),
+                        new THREE.Vector3(0, 0.05, 0.22),
+                        new THREE.Vector3(0, -0.35, 0.26)
+                    ]);
+                    headGroup.add(new THREE.Mesh(new THREE.TubeGeometry(tailCurveHair, 12, 0.034, 8, false), hairMat));
+                } else if (hair.id === 'mohawk_braid') {
+                    const crest = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 0.26), hairMat);
+                    crest.position.set(0, 0.13, 0.01);
+                    headGroup.add(crest);
+
+                    const backSweep = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, 0.45, 10), hairMat);
+                    backSweep.position.set(0, -0.12, 0.16);
+                    backSweep.rotation.x = 0.25;
+                    headGroup.add(backSweep);
+                } else if (hair.id === 'flowing_beads') {
+                    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.156, 16, 16), hairMat);
+                    cap.position.set(0, 0.02, 0.02);
+                    headGroup.add(cap);
+
+                    for (let s = -2; s <= 2; s++) {
+                        const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.48, 8), hairMat);
+                        strand.position.set(s * 0.055, -0.18, 0.09 - Math.abs(s) * 0.02);
+                        strand.rotation.z = s * 0.08;
+                        headGroup.add(strand);
+
+                        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), trimGlowMat);
+                        bead.position.set(s * 0.068, -0.32, 0.09 - Math.abs(s) * 0.02);
+                        headGroup.add(bead);
+                    }
+                }
+
+                // --- Kuru (Neural Queue) + 4 Distinct Ornament Styles ---
+                const kuruPivot = new THREE.Group();
+                kuruPivot.position.set(0, -0.05, 0.13);
+                headGroup.add(kuruPivot);
+
+                const kuruCurve = poseMode === 'standing'
+                    ? new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(0, 0, 0),
+                        new THREE.Vector3(0.02, -0.26, 0.07),
+                        new THREE.Vector3(-0.01, -0.58, 0.09),
+                        new THREE.Vector3(0.01, -0.88, 0.08)
+                    ])
+                    : new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(0, 0, 0),
+                        new THREE.Vector3(0.03, -0.14, 0.36),
+                        new THREE.Vector3(-0.02, -0.22, 0.78),
+                        new THREE.Vector3(0.01, -0.18, 1.18)
+                    ]);
+
+                kuruPivot.add(new THREE.Mesh(new THREE.TubeGeometry(kuruCurve, 14, 0.025, 8, false), hairMat));
+
+                // Place decorative rings & terminal ornament along Kuru
+                [0.32, 0.62, 0.88].forEach((tPos, idx) => {
+                    const pt = kuruCurve.getPoint(tPos);
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.009, 8, 14), kuruRingMat);
+                    ring.position.copy(pt);
+                    if (poseMode === 'standing') ring.rotation.x = Math.PI / 2;
+                    kuruPivot.add(ring);
+
+                    if (kuru.id === 'bone_feather' && idx === 1) {
+                        const feather = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.18, 6), kuruAccentMat);
+                        feather.position.set(pt.x + 0.04, pt.y - 0.05, pt.z);
+                        feather.rotation.z = 0.4;
+                        kuruPivot.add(feather);
+                    }
+                });
+
+                const endPt = kuruCurve.getPoint(1.0);
+                const tipMesh = kuru.id === 'eywa_crystal'
+                    ? new THREE.Mesh(new THREE.OctahedronGeometry(0.042, 0), kuruTipMat)
+                    : new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), kuruTipMat);
+                tipMesh.position.copy(endPt);
+                kuruPivot.add(tipMesh);
+
+                // --- Arms & Legs (Standing Pose vs Riding Pose) ---
+                [-1, 1].forEach(side => {
+                    const shoulderX = side * (0.21 * g.shoulderW);
+                    if (poseMode === 'standing') {
+                        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.046 * g.limbScale, 0.038 * g.limbScale, 0.38, 10), naviSkinMat);
+                        upperArm.position.set(shoulderX + side * 0.04, 0.46, 0);
+                        upperArm.rotation.z = side * 0.16;
+                        torsoPivot.add(upperArm);
+
+                        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.038 * g.limbScale, 0.03 * g.limbScale, 0.36, 10), naviSkinMat);
+                        forearm.position.set(shoulderX + side * 0.08, 0.12, -0.03);
+                        forearm.rotation.z = side * 0.08;
+                        forearm.rotation.x = -0.12;
+                        torsoPivot.add(forearm);
+
+                        // Bracer
+                        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * g.limbScale, 0.035 * g.limbScale, 0.12, 10), clothSecondaryMat);
+                        bracer.position.set(shoulderX + side * 0.085, 0.06, -0.04);
+                        torsoPivot.add(bracer);
+
+                        // Standing Legs
+                        const hipX = side * (0.11 * g.waistScale);
+                        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.072 * g.limbScale, 0.054 * g.limbScale, 0.52, 12), naviSkinMat);
+                        thigh.position.set(hipX, 0.78, 0);
+                        thigh.rotation.z = side * 0.04;
+                        root.add(thigh);
+
+                        const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.052 * g.limbScale, 0.036 * g.limbScale, 0.50, 12), naviSkinMat);
+                        calf.position.set(hipX + side * 0.02, 0.28, 0.01);
+                        root.add(calf);
+
+                        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.05, 0.19), clothPrimaryMat);
+                        foot.position.set(hipX + side * 0.02, 0.025, -0.04);
+                        root.add(foot);
+                    } else {
+                        // Riding Pose (Arms forward holding Ikran neck, legs straddling saddle)
+                        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * g.limbScale, 0.038 * g.limbScale, 0.38, 10), naviSkinMat);
+                        upperArm.position.set(shoulderX, 0.46, -0.14);
+                        upperArm.rotation.x = -0.85;
+                        upperArm.rotation.z = side * 0.22;
+                        torsoPivot.add(upperArm);
+
+                        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.038 * g.limbScale, 0.03 * g.limbScale, 0.36, 10), naviSkinMat);
+                        forearm.position.set(shoulderX * 0.85, 0.34, -0.44);
+                        forearm.rotation.x = -1.25;
+                        torsoPivot.add(forearm);
+
+                        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * g.limbScale, 0.055 * g.limbScale, 0.48, 10), naviSkinMat);
+                        thigh.position.set(side * 0.36, 0.04, -0.12);
+                        thigh.rotation.z = side * 0.65;
+                        thigh.rotation.x = -0.55;
+                        root.add(thigh);
+
+                        const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.052 * g.limbScale, 0.038 * g.limbScale, 0.46, 10), naviSkinMat);
+                        calf.position.set(side * 0.52, -0.24, -0.16);
+                        calf.rotation.z = side * 0.15;
+                        calf.rotation.x = 0.35;
+                        root.add(calf);
+                    }
+                });
+
+                return { root, torsoPivot, kuruPivot };
+            }
+
+            // =========================================================================
+            // 6. ORGANIC IKRAN MODEL (3-COLOR MATERIAL SYSTEM)
+            // =========================================================================
+            const ikranSkinMat = new THREE.MeshStandardMaterial({
+                map: createIkranSkinTexture(state.ikranColors.primary, state.ikranColors.pattern),
+                roughness: 0.34,
+                metalness: 0.14,
+                emissive: new THREE.Color(state.ikranColors.primary),
+                emissiveIntensity: 0.36
+            });
+
+            const ikranBoneMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(state.ikranColors.primary).multiplyScalar(0.85),
+                roughness: 0.3,
+                metalness: 0.16,
+                emissive: new THREE.Color(state.ikranColors.primary),
+                emissiveIntensity: 0.25
+            });
+
+            const wingMembraneMat = new THREE.MeshStandardMaterial({
+                map: createWingMembraneTexture(state.ikranColors.primary, state.ikranColors.membrane, state.ikranColors.pattern),
+                roughness: 0.42,
+                metalness: 0.1,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.94,
+                emissive: new THREE.Color(state.ikranColors.membrane),
+                emissiveIntensity: 0.34
+            });
+
+            const bioStripeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(state.ikranColors.pattern) });
+            const clawMat = new THREE.MeshStandardMaterial({ color: 0x070814, roughness: 0.22, metalness: 0.38 });
+            const eyeGlowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+            const ikranRoot = new THREE.Group();
+            ikranRoot.position.set(0, 95, 0);
+            scene.add(ikranRoot);
+
+            const ikranPitchGroup = new THREE.Group();
+            ikranRoot.add(ikranPitchGroup);
+
+            const ikranTorsoGroup = new THREE.Group();
+            ikranPitchGroup.add(ikranTorsoGroup);
+
+            // Muscular Aerodynamic Torso
+            const torsoPoints = [
+                new THREE.Vector2(0.01, -2.5),
+                new THREE.Vector2(0.32, -2.0),
+                new THREE.Vector2(0.58, -1.1),
+                new THREE.Vector2(0.84, -0.1),
+                new THREE.Vector2(0.88, 0.75),
+                new THREE.Vector2(0.68, 1.55),
+                new THREE.Vector2(0.42, 2.15),
+                new THREE.Vector2(0.01, 2.35)
+            ];
+            const torsoGeo = new THREE.LatheGeometry(torsoPoints, 24);
+            torsoGeo.rotateX(-Math.PI / 2);
+            torsoGeo.scale(1.08, 0.82, 1.0);
+            ikranTorsoGroup.add(new THREE.Mesh(torsoGeo, ikranSkinMat));
+
+            for (let i = 0; i < 7; i++) {
+                const fin = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.26, 6), bioStripeMat);
+                fin.position.set(0, 0.68 - i * 0.04, -1.2 + i * 0.46);
+                fin.rotation.x = -0.35;
+                ikranTorsoGroup.add(fin);
+            }
+
+            // Hind Legs & Sharp Talons
+            function createHindLeg(side) {
+                const legGroup = new THREE.Group();
+                legGroup.position.set(side * 0.55, -0.35, 1.35);
+
+                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.85, 10), ikranBoneMat);
+                thigh.rotation.x = Math.PI / 2.6;
+                thigh.position.set(0, -0.15, 0.35);
+                legGroup.add(thigh);
+
+                const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.06, 0.75, 10), ikranBoneMat);
+                shin.rotation.x = Math.PI / 2.1;
+                shin.position.set(0, -0.28, 0.95);
+                legGroup.add(shin);
+
+                for (let t = -1; t <= 1; t++) {
+                    const claw = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.26, 6), clawMat);
+                    claw.position.set(t * 0.07, -0.34, 1.38);
+                    claw.rotation.x = Math.PI * 0.68;
+                    claw.rotation.z = t * 0.18;
+                    legGroup.add(claw);
+                }
+                return legGroup;
+            }
+            ikranTorsoGroup.add(createHindLeg(-1));
+            ikranTorsoGroup.add(createHindLeg(1));
+
+            // Articulated Neck & Head
+            const neckBasePivot = new THREE.Group();
+            neckBasePivot.position.set(0, 0.22, -1.95);
+            ikranTorsoGroup.add(neckBasePivot);
+
+            const lowerNeckGeo = new THREE.CylinderGeometry(0.28, 0.44, 1.25, 16);
+            lowerNeckGeo.rotateX(-Math.PI / 2);
+            const lowerNeck = new THREE.Mesh(lowerNeckGeo, ikranSkinMat);
+            lowerNeck.position.set(0, 0.08, -0.55);
+            neckBasePivot.add(lowerNeck);
+
+            const headPivot = new THREE.Group();
+            headPivot.position.set(0, 0.16, -1.15);
+            neckBasePivot.add(headPivot);
+
+            const skullGeo = new THREE.ConeGeometry(0.36, 1.45, 16);
+            skullGeo.rotateX(-Math.PI / 2);
+            skullGeo.scale(0.85, 0.78, 1.0);
+            const skullMesh = new THREE.Mesh(skullGeo, ikranSkinMat);
+            skullMesh.position.set(0, 0.08, -0.62);
+            headPivot.add(skullMesh);
+
+            const jawGeo = new THREE.ConeGeometry(0.26, 1.25, 12);
+            jawGeo.rotateX(-Math.PI / 2);
+            jawGeo.scale(0.8, 0.55, 1.0);
+            const jawMesh = new THREE.Mesh(jawGeo, ikranBoneMat);
+            jawMesh.position.set(0, -0.07, -0.55);
+            headPivot.add(jawMesh);
+
+            const chinShape = new THREE.Shape();
+            chinShape.moveTo(0, 0);
+            chinShape.lineTo(-0.85, -0.06);
+            chinShape.quadraticCurveTo(-0.45, -0.34, 0, -0.14);
+            const chinGeo = new THREE.ExtrudeGeometry(chinShape, { depth: 0.04, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015 });
+            chinGeo.rotateY(Math.PI / 2);
+            const chinCrest = new THREE.Mesh(chinGeo, wingMembraneMat);
+            chinCrest.position.set(-0.02, -0.08, -0.18);
+            headPivot.add(chinCrest);
+
+            const crestShape = new THREE.Shape();
+            crestShape.moveTo(0, 0);
+            crestShape.lineTo(-0.7, 0.14);
+            crestShape.quadraticCurveTo(0.25, 0.58, 0.95, 0.42);
+            crestShape.lineTo(0.45, 0.05);
+            const crestGeo = new THREE.ExtrudeGeometry(crestShape, { depth: 0.04, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015 });
+            crestGeo.rotateY(Math.PI / 2);
+            const cranialCrest = new THREE.Mesh(crestGeo, wingMembraneMat);
+            cranialCrest.position.set(-0.02, 0.18, -0.45);
+            headPivot.add(cranialCrest);
+
+            [-1, 1].forEach(side => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), eyeGlowMat);
+                eye.position.set(side * 0.23, 0.12, -0.46);
+                headPivot.add(eye);
+
+                const whipCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(side * 0.22, 0.16, -0.15),
+                    new THREE.Vector3(side * 0.45, 0.28, 0.55),
+                    new THREE.Vector3(side * 0.62, 0.22, 1.35)
+                ]);
+                headPivot.add(new THREE.Mesh(new THREE.TubeGeometry(whipCurve, 14, 0.018, 6, false), bioStripeMat));
+            });
+
+            // Tail + Rudder
+            const tailSegments = [];
+            let parentTail = ikranTorsoGroup;
+            for (let s = 0; s < 5; s++) {
+                const segPivot = new THREE.Group();
+                segPivot.position.set(0, s === 0 ? 0.02 : 0, s === 0 ? 2.15 : 0.95);
+                const rTop = 0.24 * Math.pow(0.76, s);
+                const rBot = 0.24 * Math.pow(0.76, s + 1);
+                const segGeo = new THREE.CylinderGeometry(rTop, rBot, 1.0, 12);
+                segGeo.rotateX(Math.PI / 2);
+                const segMesh = new THREE.Mesh(segGeo, ikranSkinMat);
+                segMesh.position.z = 0.48;
+                segPivot.add(segMesh);
+                parentTail.add(segPivot);
+                tailSegments.push(segPivot);
+                parentTail = segPivot;
+            }
+
+            const rudderShape = new THREE.Shape();
+            rudderShape.moveTo(0, 0);
+            rudderShape.quadraticCurveTo(0.48, 0.45, 0.18, 1.25);
+            rudderShape.lineTo(0, 1.45);
+            rudderShape.lineTo(-0.18, 1.25);
+            rudderShape.quadraticCurveTo(-0.48, 0.45, 0, 0);
+            const rudderGeo = new THREE.ShapeGeometry(rudderShape, 16);
+            rudderGeo.rotateX(Math.PI / 2);
+            const rudderMesh = new THREE.Mesh(rudderGeo, wingMembraneMat);
+            rudderMesh.position.set(0, 0, 0.85);
+            tailSegments[tailSegments.length - 1].add(rudderMesh);
+
+            // Articulated Bat-Like Wings
+            function buildBatWing(side) {
+                const shoulderPivot = new THREE.Group();
+                shoulderPivot.position.set(side * 0.68, 0.25, -0.85);
+
+                const humerusCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0, 0),
+                    new THREE.Vector3(side * 1.45, 0.14, -0.35),
+                    new THREE.Vector3(side * 2.85, 0.08, -0.55)
+                ]);
+                shoulderPivot.add(new THREE.Mesh(new THREE.TubeGeometry(humerusCurve, 16, 0.14, 10, false), ikranBoneMat));
+
+                const wristClawGroup = new THREE.Group();
+                wristClawGroup.position.set(side * 2.85, 0.08, -0.58);
+                for (let c = 0; c < 3; c++) {
+                    const claw = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.36, 8), clawMat);
+                    claw.position.set(side * (0.06 + c * 0.05), -0.02, -0.18 - c * 0.04);
+                    claw.rotation.x = -Math.PI * 0.42;
+                    claw.rotation.z = -side * (0.35 + c * 0.15);
+                    wristClawGroup.add(claw);
+                }
+                shoulderPivot.add(wristClawGroup);
+
+                const innerShape = new THREE.Shape();
+                innerShape.moveTo(0, 0.15);
+                innerShape.quadraticCurveTo(side * 1.4, -0.32, side * 2.85, -0.55);
+                innerShape.lineTo(side * 2.85, 1.35);
+                innerShape.quadraticCurveTo(side * 1.65, 1.05, side * 0.85, 1.85);
+                innerShape.quadraticCurveTo(side * 0.25, 2.25, 0, 2.35);
+                innerShape.closePath();
+
+                const innerGeo = new THREE.ShapeGeometry(innerShape, 24);
+                innerGeo.rotateX(Math.PI / 2);
+                shoulderPivot.add(new THREE.Mesh(innerGeo, wingMembraneMat));
+
+                const outerPivot = new THREE.Group();
+                outerPivot.position.set(side * 2.85, 0.08, -0.55);
+                shoulderPivot.add(outerPivot);
+
+                const finger1Curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0, 0),
+                    new THREE.Vector3(side * 2.2, 0.12, -0.15),
+                    new THREE.Vector3(side * 4.4, -0.05, 0.35)
+                ]);
+                outerPivot.add(new THREE.Mesh(new THREE.TubeGeometry(finger1Curve, 18, 0.095, 8, false), ikranBoneMat));
+
+                const finger2Curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0, 0.05),
+                    new THREE.Vector3(side * 1.9, 0.06, 0.75),
+                    new THREE.Vector3(side * 3.55, -0.08, 1.55)
+                ]);
+                outerPivot.add(new THREE.Mesh(new THREE.TubeGeometry(finger2Curve, 14, 0.06, 8, false), ikranBoneMat));
+
+                const finger3Curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, 0, 0.08),
+                    new THREE.Vector3(side * 1.15, 0.03, 1.15),
+                    new THREE.Vector3(side * 2.05, -0.06, 2.05)
+                ]);
+                outerPivot.add(new THREE.Mesh(new THREE.TubeGeometry(finger3Curve, 12, 0.05, 8, false), ikranBoneMat));
+
+                const outerShape = new THREE.Shape();
+                outerShape.moveTo(0, 0);
+                outerShape.quadraticCurveTo(side * 2.2, -0.18, side * 4.4, 0.35);
+                outerShape.quadraticCurveTo(side * 3.72, 0.88, side * 3.55, 1.55);
+                outerShape.quadraticCurveTo(side * 2.65, 1.52, side * 2.05, 2.05);
+                outerShape.quadraticCurveTo(side * 0.95, 1.62, 0, 1.90);
+                outerShape.closePath();
+
+                const outerGeo = new THREE.ShapeGeometry(outerShape, 28);
+                outerGeo.rotateX(Math.PI / 2);
+                outerPivot.add(new THREE.Mesh(outerGeo, wingMembraneMat));
+
+                const subWingShape = new THREE.Shape();
+                subWingShape.moveTo(0, 0);
+                subWingShape.quadraticCurveTo(side * 0.9, -0.1, side * 1.65, 0.35);
+                subWingShape.quadraticCurveTo(side * 0.95, 0.85, 0, 0.75);
+                subWingShape.closePath();
+                const subWingGeo = new THREE.ShapeGeometry(subWingShape, 12);
+                subWingGeo.rotateX(Math.PI / 2);
+                const subWing = new THREE.Mesh(subWingGeo, wingMembraneMat);
+                subWing.position.set(side * 0.45, -0.08, 1.15);
+                ikranTorsoGroup.add(subWing);
+
+                return { shoulderPivot, outerPivot, subWing };
+            }
+
+            const leftWing = buildBatWing(-1);
+            const rightWing = buildBatWing(1);
+            ikranTorsoGroup.add(leftWing.shoulderPivot);
+            ikranTorsoGroup.add(rightWing.shoulderPivot);
+
+            // Saddle & Mounted Rider Holder on Ikran
+            const riderMountGroup = new THREE.Group();
+            riderMountGroup.position.set(0, 0.62, -0.55);
+            ikranTorsoGroup.add(riderMountGroup);
+
+            const saddleMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.44, 0.52, 0.14, 16),
+                new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })
+            );
+            saddleMesh.scale.set(0.85, 1, 1.35);
+            riderMountGroup.add(saddleMesh);
+
+            let mountedNavi = null;
+
+            // =========================================================================
+            // 7. STANDING AVATAR SHOWCASE PEDESTAL (ONLY AVATAR VISIBLE IN AVATAR MODE)
+            // =========================================================================
+            const avatarStageGroup = new THREE.Group();
+            avatarStageGroup.position.set(0, 88, 0);
+            avatarStageGroup.visible = false;
+            scene.add(avatarStageGroup);
+
+            // Mossy Stone & Bioluminescent Pedestal
+            const pedestalBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.55, 1.9, 0.42, 24),
+                new THREE.MeshStandardMaterial({ color: 0x0b3618, roughness: 0.9 })
+            );
+            pedestalBase.position.y = -0.21;
+            avatarStageGroup.add(pedestalBase);
+
+            const pedestalRing = new THREE.Mesh(
+                new THREE.TorusGeometry(1.52, 0.035, 10, 48),
+                new THREE.MeshBasicMaterial({ color: 0x34d399 })
+            );
+            pedestalRing.rotation.x = Math.PI / 2;
+            pedestalRing.position.y = 0.01;
+            avatarStageGroup.add(pedestalRing);
+
+            const standingAvatarTurnTable = new THREE.Group();
+            avatarStageGroup.add(standingAvatarTurnTable);
+
+            let standingNavi = null;
+
+            // Rebuild & Refresh Customized Models in Real Time
+            function refreshCustomizedModels() {
+                // 1. Update Na'vi Skin Texture & Emissive
+                if (naviSkinMat.map) naviSkinMat.map.dispose();
+                naviSkinMat.map = createNaviSkinTexture(state.clan);
+                naviSkinMat.emissive = new THREE.Color(state.clan.emissive);
+                naviSkinMat.needsUpdate = true;
+
+                // 2. Rebuild Standing Showcase Avatar
+                while (standingAvatarTurnTable.children.length > 0) {
+                    standingAvatarTurnTable.remove(standingAvatarTurnTable.children[0]);
+                }
+                standingNavi = buildNaviCharacter('standing');
+                standingAvatarTurnTable.add(standingNavi.root);
+
+                // 3. Rebuild Mounted Flight Rider
+                while (riderMountGroup.children.length > 1) {
+                    riderMountGroup.remove(riderMountGroup.children[1]);
+                }
+                mountedNavi = buildNaviCharacter('riding');
+                riderMountGroup.add(mountedNavi.root);
+
+                // 4. Update Ikran 3-Color Materials
+                if (ikranSkinMat.map) ikranSkinMat.map.dispose();
+                ikranSkinMat.map = createIkranSkinTexture(state.ikranColors.primary, state.ikranColors.pattern);
+                ikranSkinMat.emissive = new THREE.Color(state.ikranColors.primary);
+                ikranSkinMat.needsUpdate = true;
+
+                ikranBoneMat.color = new THREE.Color(state.ikranColors.primary).multiplyScalar(0.85);
+                ikranBoneMat.emissive = new THREE.Color(state.ikranColors.primary);
+
+                if (wingMembraneMat.map) wingMembraneMat.map.dispose();
+                wingMembraneMat.map = createWingMembraneTexture(
+                    state.ikranColors.primary,
+                    state.ikranColors.membrane,
+                    state.ikranColors.pattern
+                );
+                wingMembraneMat.emissive = new THREE.Color(state.ikranColors.membrane);
+                wingMembraneMat.needsUpdate = true;
+
+                bioStripeMat.color = new THREE.Color(state.ikranColors.pattern);
+
+                // 5. Update Menu Summary Labels
+                document.getElementById('menu-summary-avatar').textContent = `${state.gender.label} (${state.clan.label})`;
+                document.getElementById('menu-summary-ikran').textContent = state.ikranPresetName;
+            }
+
+            refreshCustomizedModels();
+
+            // =========================================================================
+            // 8. EXPANDED INFINITE 360° DARK FOREST GREEN PANDORA ENVIRONMENT
+            // =========================================================================
+            function getForestGroundHeight(x, z) {
+                const valleyWave = Math.sin(x * 0.0055) * 18 + Math.cos(z * 0.0055) * 18;
+                const hills = Math.sin((x + z) * 0.011) * 10 + Math.cos((x - z) * 0.014) * 7;
+                const riverCenter = Math.sin(z * 0.004) * 165;
+                const distToRiver = Math.abs(x - riverCenter);
+                const riverCarve = distToRiver < 48 ? -12 * Math.cos((distToRiver / 48) * (Math.PI / 2)) : 0;
+                return valleyWave + hills + riverCarve - 22;
+            }
+
+            const terrainSize = 2600;
+            const terrainSegments = 80;
+            const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, terrainSegments, terrainSegments);
+            terrainGeo.rotateX(-Math.PI / 2);
+
+            const terrainMesh = new THREE.Mesh(
+                terrainGeo,
+                new THREE.MeshStandardMaterial({
+                    color: 0x0b3618,
+                    roughness: 0.9,
+                    metalness: 0.03,
+                    emissive: new THREE.Color(0x041a0b),
+                    emissiveIntensity: 0.38
+                })
+            );
+            scene.add(terrainMesh);
+
+            const riverMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(2900, 2900),
+                new THREE.MeshBasicMaterial({ color: 0x059669, transparent: true, opacity: 0.52 })
+            );
+            riverMesh.rotation.x = -Math.PI / 2;
+            riverMesh.position.y = -30;
+            scene.add(riverMesh);
+
+            let lastTerrainSnapX = NaN;
+            let lastTerrainSnapZ = NaN;
+            function updateTerrainMesh(px, pz) {
+                const step = terrainSize / terrainSegments;
+                const snapX = Math.round(px / step) * step;
+                const snapZ = Math.round(pz / step) * step;
+                if (snapX === lastTerrainSnapX && snapZ === lastTerrainSnapZ) return;
+                lastTerrainSnapX = snapX;
+                lastTerrainSnapZ = snapZ;
+
+                terrainMesh.position.set(snapX, 0, snapZ);
+                riverMesh.position.set(snapX, -30, snapZ);
+
+                const pos = terrainGeo.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const wx = pos.getX(i) + snapX;
+                    const wz = pos.getZ(i) + snapZ;
+                    pos.setY(i, getForestGroundHeight(wx, wz));
+                }
+                pos.needsUpdate = true;
+                terrainGeo.computeVertexNormals();
+            }
+
+            const barkMat = new THREE.MeshStandardMaterial({ color: 0x101f11, roughness: 0.92, emissive: new THREE.Color(0x051407), emissiveIntensity: 0.25 });
+            const canopyDarkForestMat = new THREE.MeshStandardMaterial({ color: 0x0b421c, roughness: 0.78, emissive: new THREE.Color(0x062910), emissiveIntensity: 0.42 });
+            const canopyDeepEmeraldMat = new THREE.MeshStandardMaterial({ color: 0x115e29, roughness: 0.74, emissive: new THREE.Color(0x083616), emissiveIntensity: 0.44 });
+            const mountainRockMat = new THREE.MeshStandardMaterial({ color: 0x0d1f11, roughness: 0.94 });
+            const vineMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.65 });
+            const flowerPalette = [0x34d399, 0x38bdf8, 0xe879f9, 0x818cf8, 0xf472b6];
+
+            function createBioluminescentFlower(colorHex) {
+                const flower = new THREE.Group();
+                const mat = new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide });
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 2.4, 6), mat);
+                stem.position.y = 1.2;
+                flower.add(stem);
+
+                for (let p = 0; p < 6; p++) {
+                    const angle = (p / 6) * Math.PI * 2;
+                    const petal = new THREE.Mesh(new THREE.ConeGeometry(0.74, 2.0, 6), mat);
+                    petal.position.set(Math.cos(angle) * 0.7, 2.45, Math.sin(angle) * 0.7);
+                    petal.rotation.z = -Math.cos(angle) * 0.78;
+                    petal.rotation.x = Math.sin(angle) * 0.78;
+                    flower.add(petal);
+                }
+                const core = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+                core.position.y = 2.55;
+                flower.add(core);
+                return flower;
+            }
+
+            function createPandoraGiantTree() {
+                const tree = new THREE.Group();
+                const trunkH = 48 + Math.random() * 58;
+                const trunkR = 2.2 + Math.random() * 2.8;
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkR * 0.56, trunkR * 1.6, trunkH, 9), barkMat);
+                trunk.position.y = trunkH * 0.5;
+                tree.add(trunk);
+
+                for (let t = 0; t < 3; t++) {
+                    const tierY = trunkH * (0.72 + t * 0.15);
+                    const tierR = (18.5 - t * 4.0) + Math.random() * 5;
+                    const dome = new THREE.Mesh(
+                        new THREE.CylinderGeometry(tierR * 0.45, tierR, 6.5, 11),
+                        t % 2 === 0 ? canopyDarkForestMat : canopyDeepEmeraldMat
+                    );
+                    dome.position.y = tierY;
+                    tree.add(dome);
+                }
+
+                for (let v = 0; v < 4; v++) {
+                    const vLen = 12 + Math.random() * 18;
+                    const vine = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.035, vLen, 5), vineMat);
+                    const ang = (v / 4) * Math.PI * 2 + Math.random();
+                    const rad = 7 + Math.random() * 8;
+                    vine.position.set(Math.cos(ang) * rad, trunkH * 0.72 - vLen * 0.5, Math.sin(ang) * rad);
+                    tree.add(vine);
+                }
+                return tree;
+            }
+
+            function createFloatingIsland() {
+                const island = new THREE.Group();
+                const radius = 14 + Math.random() * 22;
+                const height = 32 + Math.random() * 48;
+                const spireGeo = new THREE.ConeGeometry(radius, height, 9);
+                spireGeo.rotateX(Math.PI);
+                const pos = spireGeo.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+                    const noise = 0.82 + Math.sin(vx * 0.35 + vy * 0.18) * 0.18;
+                    pos.setXYZ(i, vx * noise, vy, vz * noise);
+                }
+                spireGeo.computeVertexNormals();
+                const spire = new THREE.Mesh(spireGeo, mountainRockMat);
+                spire.position.y = -height * 0.5;
+                island.add(spire);
+
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.98, radius * 0.85, 3.2, 10), canopyDarkForestMat);
+                crown.position.y = 1.2;
+                island.add(crown);
+
+                for (let f = 0; f < 5; f++) {
+                    const colorHex = flowerPalette[Math.floor(Math.random() * flowerPalette.length)];
+                    const flower = createBioluminescentFlower(colorHex);
+                    const dist = Math.random() * radius * 0.72;
+                    const ang = Math.random() * Math.PI * 2;
+                    flower.position.set(Math.cos(ang) * dist, 2.4, Math.sin(ang) * dist);
+                    flower.scale.setScalar(1.1 + Math.random() * 1.2);
+                    island.add(flower);
+                }
+                return island;
+            }
+
+            const WORLD_RADIUS = 1150;
+            const worldProps = [];
+
+            for (let i = 0; i < 185; i++) {
+                const isTree = i < 125;
+                const prop = isTree ? createPandoraGiantTree() : createBioluminescentFlower(flowerPalette[i % flowerPalette.length]);
+                if (!isTree) prop.scale.setScalar(2.6 + Math.random() * 2.4);
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 42 + Math.random() * (WORLD_RADIUS - 55);
+                const wx = Math.cos(angle) * dist;
+                const wz = Math.sin(angle) * dist;
+                prop.position.set(wx, getForestGroundHeight(wx, wz), wz);
+                scene.add(prop);
+                worldProps.push({ mesh: prop, type: 'ground' });
+            }
+
+            for (let i = 0; i < 65; i++) {
+                const island = createFloatingIsland();
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 95 + Math.random() * (WORLD_RADIUS - 110);
+                island.position.set(Math.cos(angle) * dist, 65 + Math.random() * 340, Math.sin(angle) * dist);
+                scene.add(island);
+                worldProps.push({ mesh: island, type: 'sky' });
+            }
+
+            const sporeCount = 900;
+            const sporeSpan = 340;
+            const sporeGeo = new THREE.BufferGeometry();
+            const sporePositions = new Float32Array(sporeCount * 3);
+            const sporeColors = new Float32Array(sporeCount * 3);
+            for (let i = 0; i < sporeCount; i++) {
+                sporePositions[i * 3] = (Math.random() - 0.5) * sporeSpan;
+                sporePositions[i * 3 + 1] = 25 + Math.random() * 240;
+                sporePositions[i * 3 + 2] = (Math.random() - 0.5) * sporeSpan;
+                const col = new THREE.Color(flowerPalette[i % flowerPalette.length]);
+                sporeColors[i * 3] = col.r;
+                sporeColors[i * 3 + 1] = col.g;
+                sporeColors[i * 3 + 2] = col.b;
+            }
+            sporeGeo.setAttribute('position', new THREE.BufferAttribute(sporePositions, 3));
+            sporeGeo.setAttribute('color', new THREE.BufferAttribute(sporeColors, 3));
+            const sporeSystem = new THREE.Points(
+                sporeGeo,
+                new THREE.PointsMaterial({ size: 0.85, vertexColors: true, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending })
+            );
+            scene.add(sporeSystem);
+
+            // =========================================================================
+            // 9. UI BUILDERS & MODE SWITCHING ('menu' | 'avatar' | 'ikran' | 'flight')
+            // =========================================================================
+            const screenMenu = document.getElementById('screen-menu');
+            const screenAvatar = document.getElementById('screen-avatar');
+            const screenIkran = document.getElementById('screen-ikran');
+            const screenFlight = document.getElementById('screen-flight');
+
+            let showcaseSpinAngle = 0;
+
+            function setMode(newMode) {
+                state.mode = newMode;
+                screenMenu.classList.toggle('hidden', newMode !== 'menu');
+                screenAvatar.classList.toggle('hidden', newMode !== 'avatar');
+                screenIkran.classList.toggle('hidden', newMode !== 'ikran');
+                screenFlight.classList.toggle('hidden', newMode !== 'flight');
+
+                if (newMode === 'avatar') {
+                    // ONLY the standing Na'vi character is visible on its forest pedestal
+                    ikranRoot.visible = false;
+                    avatarStageGroup.visible = true;
+                    showcaseSpinAngle = 0;
+                    avatarStageGroup.position.set(0, 92, 0);
+                } else if (newMode === 'ikran') {
+                    // ONLY the Ikran is visible in a 360° hovering showcase (rider hidden)
+                    avatarStageGroup.visible = false;
+                    ikranRoot.visible = true;
+                    riderMountGroup.visible = false;
+                    showcaseSpinAngle = 0.45;
+                    ikranRoot.position.set(0, 95, 0);
+                    ikranPitchGroup.rotation.set(0, 0, 0);
+                    ikranTorsoGroup.rotation.set(0, 0, 0);
+                } else if (newMode === 'flight') {
+                    // Both customized Ikran and mounted Na'vi rider active in flight
+                    avatarStageGroup.visible = false;
+                    ikranRoot.visible = true;
+                    riderMountGroup.visible = true;
+                    ikranRoot.position.set(0, 95, 0);
+                    flight.headingYaw = 0;
+                    flight.bodyPitch = 0;
+                    flight.headPitchInput = 0;
+                    flight.bodyBankRoll = 0;
+                    flight.invertAngle = 0;
+                    flight.pikeBlend = 0;
+                } else {
+                    // Menu Mode: Live background Pandora vista with distant gliding Ikran
+                    avatarStageGroup.visible = false;
+                    ikranRoot.visible = true;
+                    riderMountGroup.visible = true;
+                    ikranRoot.position.set(0, 102, 0);
+                    ikranPitchGroup.rotation.set(0, 0, 0);
+                    ikranTorsoGroup.rotation.set(0, 0, 0);
+                }
+            }
+
+            function buildOptionGrid(containerId, items, getCurrentId, onSelect) {
+                const container = document.getElementById(containerId);
+                function render() {
+                    container.innerHTML = '';
+                    items.forEach(item => {
+                        const btn = document.createElement('button');
+                        const isActive = getCurrentId() === item.id;
+                        btn.className = `option-pill rounded-xl px-2.5 py-2 text-left text-[11px] font-medium text-emerald-100 cursor-pointer ${isActive ? 'active' : ''}`;
+                        btn.textContent = item.label;
+                        btn.addEventListener('click', () => {
+                            onSelect(item);
+                            refreshCustomizedModels();
+                            render();
+                        });
+                        container.appendChild(btn);
+                    });
+                }
+                render();
+            }
+
+            buildOptionGrid('opts-gender', GENDER_OPTIONS, () => state.gender.id, (v) => { state.gender = v; });
+            buildOptionGrid('opts-clan', CLAN_OPTIONS, () => state.clan.id, (v) => { state.clan = v; });
+            buildOptionGrid('opts-hair', HAIR_OPTIONS, () => state.hair.id, (v) => { state.hair = v; });
+            buildOptionGrid('opts-kuru', KURU_OPTIONS, () => state.kuru.id, (v) => { state.kuru = v; });
+            buildOptionGrid('opts-outfit', OUTFIT_OPTIONS, () => state.outfit.id, (v) => { state.outfit = v; });
+
+            // Build Ikran 6 Tri-Color Preset Buttons + 3 Single-Layer Swatch Bars
+            const presetContainer = document.getElementById('opts-ikran-presets');
+            function renderIkranUI() {
+                presetContainer.innerHTML = '';
+                IKRAN_PRESETS.forEach(preset => {
+                    const isMatch = state.ikranColors.primary === preset.primary &&
+                                    state.ikranColors.membrane === preset.membrane &&
+                                    state.ikranColors.pattern === preset.pattern;
+                    const btn = document.createElement('button');
+                    btn.className = `option-pill rounded-xl px-3 py-2 flex items-center justify-between text-left text-xs font-medium text-emerald-50 cursor-pointer ${isMatch ? 'active' : ''}`;
+                    btn.innerHTML = `
+                        <span>${preset.label}</span>
+                        <span class="flex items-center gap-1 shrink-0 ml-2">
+                            <span class="w-3.5 h-3.5 rounded-full border border-white/40" style="background:${preset.primary}"></span>
+                            <span class="w-3.5 h-3.5 rounded-full border border-white/40" style="background:${preset.membrane}"></span>
+                            <span class="w-3.5 h-3.5 rounded-full border border-white/40" style="background:${preset.pattern}"></span>
+                        </span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        state.ikranColors.primary = preset.primary;
+                        state.ikranColors.membrane = preset.membrane;
+                        state.ikranColors.pattern = preset.pattern;
+                        state.ikranPresetName = preset.label;
+                        refreshCustomizedModels();
+                        renderIkranUI();
+                    });
+                    presetContainer.appendChild(btn);
+                });
+
+                renderSwatchRow('swatches-primary', PRIMARY_SWATCHES, state.ikranColors.primary, (hex) => {
+                    state.ikranColors.primary = hex;
+                    state.ikranPresetName = 'Özel Üçlü Renk Tasarımı';
+                });
+                renderSwatchRow('swatches-membrane', MEMBRANE_SWATCHES, state.ikranColors.membrane, (hex) => {
+                    state.ikranColors.membrane = hex;
+                    state.ikranPresetName = 'Özel Üçlü Renk Tasarımı';
+                });
+                renderSwatchRow('swatches-pattern', PATTERN_SWATCHES, state.ikranColors.pattern, (hex) => {
+                    state.ikranColors.pattern = hex;
+                    state.ikranPresetName = 'Özel Üçlü Renk Tasarımı';
+                });
+            }
+
+            function renderSwatchRow(id, colors, activeHex, onPick) {
+                const row = document.getElementById(id);
+                row.innerHTML = '';
+                colors.forEach(hex => {
+                    const dot = document.createElement('button');
+                    const isSelected = activeHex.toLowerCase() === hex.toLowerCase();
+                    dot.className = `w-7 h-7 rounded-full cursor-pointer transition-transform ${isSelected ? 'scale-115 ring-2 ring-white shadow-[0_0_12px_#fff]' : 'opacity-85 hover:opacity-100 hover:scale-105'}`;
+                    dot.style.backgroundColor = hex;
+                    dot.style.border = '1px solid rgba(255,255,255,0.4)';
+                    dot.addEventListener('click', () => {
+                        onPick(hex);
+                        refreshCustomizedModels();
+                        renderIkranUI();
+                    });
+                    row.appendChild(dot);
+                });
+            }
+            renderIkranUI();
+
+            // Navigation Button Listeners
+            document.getElementById('btn-open-avatar').addEventListener('click', () => setMode('avatar'));
+            document.getElementById('btn-open-ikran').addEventListener('click', () => setMode('ikran'));
+            document.getElementById('btn-start-play').addEventListener('click', () => setMode('flight'));
+            document.getElementById('btn-avatar-back').addEventListener('click', () => setMode('menu'));
+            document.getElementById('btn-ikran-back').addEventListener('click', () => setMode('menu'));
+            document.getElementById('btn-flight-menu').addEventListener('click', () => setMode('menu'));
+
+            // HUD Hide/Show Toggle
+            const toggleBtn = document.getElementById('toggle-hud-btn');
+            const hudTop = document.getElementById('hud-top');
+            const hudBottom = document.getElementById('hud-bottom');
+            let hudVisible = true;
+            function toggleHud() {
+                hudVisible = !hudVisible;
+                hudTop.style.display = hudVisible ? '' : 'none';
+                hudBottom.style.display = hudVisible ? '' : 'none';
+                toggleBtn.textContent = hudVisible ? 'Gizle (H)' : 'Göster (H)';
+            }
+            toggleBtn.addEventListener('click', toggleHud);
+
+            // =========================================================================
+            // 10. KEYBOARD & MOUSE INPUTS
+            // =========================================================================
+            const keys = { w: false, q: false, a: false, s: false, d: false, x: false };
+            let triggerFlipQueued = false;
+
+            function handleKey(e, isDown) {
+                const code = e.code;
+                const key = (e.key || '').toLowerCase();
+                if (code === 'KeyW' || key === 'w') keys.w = isDown;
+                if (code === 'KeyQ' || key === 'q') keys.q = isDown;
+                if (code === 'KeyA' || key === 'a') keys.a = isDown;
+                if (code === 'KeyS' || key === 's') keys.s = isDown;
+                if (code === 'KeyD' || key === 'd') keys.d = isDown;
+                if (code === 'KeyX' || key === 'x') keys.x = isDown;
+
+                if (isDown && (code === 'KeyE' || key === 'e') && state.mode === 'flight') {
+                    triggerFlipQueued = true;
+                }
+                if (isDown && (code === 'KeyH' || key === 'h') && state.mode === 'flight') {
+                    toggleHud();
+                }
+            }
+
+            window.addEventListener('keydown', (e) => handleKey(e, true));
+            window.addEventListener('keyup', (e) => handleKey(e, false));
+            window.addEventListener('blur', () => {
+                keys.w = keys.q = keys.a = keys.s = keys.d = keys.x = false;
+            });
+
+            let isDragging = false;
+            let prevMouse = { x: 0, y: 0 };
+            let camUserYaw = 0;
+            let camUserPitch = 0;
+
+            renderer.domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevMouse.x;
+                const dy = e.clientY - prevMouse.y;
+                prevMouse = { x: e.clientX, y: e.clientY };
+
+                if (state.mode === 'avatar' || state.mode === 'ikran') {
+                    showcaseSpinAngle += dx * 0.01;
+                } else if (state.mode === 'flight') {
+                    camUserYaw = THREE.MathUtils.clamp(camUserYaw - dx * 0.0055, -2.2, 2.2);
+                    camUserPitch = THREE.MathUtils.clamp(camUserPitch + dy * 0.004, -0.45, 0.65);
+                }
+            });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+
+            // Touch drag support for 360° customization rotation
+            renderer.domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+            renderer.domElement.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - prevMouse.x;
+                prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                if (state.mode === 'avatar' || state.mode === 'ikran') {
+                    showcaseSpinAngle += dx * 0.012;
+                }
+            }, { passive: true });
+            renderer.domElement.addEventListener('touchend', () => { isDragging = false; });
+
+            // =========================================================================
+            // 11. MAIN ANIMATION & FLIGHT LOOP
+            // =========================================================================
+            const statusEl = document.getElementById('flight-status');
+            const altEl = document.getElementById('hud-alt');
+            const spdEl = document.getElementById('hud-spd');
+            const hdgEl = document.getElementById('hud-hdg');
+
+            const clock = new THREE.Clock();
+
+            const flight = {
+                time: 0,
+                headingYaw: 0,
+                turnRate: 0,
+                headPitchInput: 0,
+                bodyPitch: 0,
+                leftWingDip: 0,
+                rightWingDip: 0,
+                bodyBankRoll: 0,
+                invertAngle: 0,
+                isFlipping: false,
+                flipProgress: 0,
+                pikeBlend: 0,
+                flapTimer: 2.0,
+                flapBurstPhase: 0,
+                isFlappingBurst: true
+            };
+
+            function damp(current, target, lambda, dt) {
+                return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
+            }
+
+            function getCompassLabel(deg) {
+                const dirs = ['K', 'KB', 'B', 'GB', 'G', 'GD', 'D', 'KD'];
+                const idx = Math.round(((deg % 360) + 360) % 360 / 45) % 8;
+                return dirs[idx];
+            }
+
+            function streamWorldAround(px, py, pz, dt) {
+                skyGroup.position.set(px, py * 0.3, pz);
+                updateTerrainMesh(px, pz);
+
+                for (let i = 0; i < worldProps.length; i++) {
+                    const item = worldProps[i];
+                    const obj = item.mesh;
+                    let dx = obj.position.x - px;
+                    let dz = obj.position.z - pz;
+                    let wrapped = false;
+
+                    if (dx > WORLD_RADIUS) { obj.position.x -= WORLD_RADIUS * 2; wrapped = true; }
+                    else if (dx < -WORLD_RADIUS) { obj.position.x += WORLD_RADIUS * 2; wrapped = true; }
+
+                    if (dz > WORLD_RADIUS) { obj.position.z -= WORLD_RADIUS * 2; wrapped = true; }
+                    else if (dz < -WORLD_RADIUS) { obj.position.z += WORLD_RADIUS * 2; wrapped = true; }
+
+                    if (wrapped && item.type === 'ground') {
+                        obj.position.y = getForestGroundHeight(obj.position.x, obj.position.z);
+                    }
+                }
+
+                const sPos = sporeGeo.attributes.position;
+                const halfSpore = sporeSpan * 0.5;
+                for (let i = 0; i < sporeCount; i++) {
+                    let sx = sPos.getX(i);
+                    let sy = sPos.getY(i) + Math.sin(flight.time * 2.2 + i) * 0.025;
+                    let sz = sPos.getZ(i);
+
+                    if (sx - px > halfSpore) sx -= sporeSpan;
+                    else if (sx - px < -halfSpore) sx += sporeSpan;
+
+                    if (sz - pz > halfSpore) sz -= sporeSpan;
+                    else if (sz - pz < -halfSpore) sz += sporeSpan;
+
+                    if (sy - py > 95) sy -= 190;
+                    else if (sy - py < -95) sy += 190;
+
+                    sPos.setXYZ(i, sx, sy, sz);
+                }
+                sPos.needsUpdate = true;
+            }
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const dt = Math.min(clock.getDelta(), 0.05);
+                flight.time += dt;
+
+                // ---------------------------------------------------------------------
+                // MODE A: AVATAR CUSTOMIZATION (ONLY STANDING AVATAR, SLOW 360° ROTATION)
+                // ---------------------------------------------------------------------
+                if (state.mode === 'avatar') {
+                    if (!isDragging) {
+                        showcaseSpinAngle += dt * 0.52; // Smooth continuous 360° rotation
+                    }
+                    standingAvatarTurnTable.rotation.y = showcaseSpinAngle;
+
+                    // Subtle breathing & Kuru sway
+                    if (standingNavi) {
+                        standingNavi.torsoPivot.position.y = 1.11 + Math.sin(flight.time * 2.4) * 0.012;
+                        standingNavi.kuruPivot.rotation.z = Math.sin(flight.time * 2.0) * 0.04;
+                    }
+
+                    const ax = avatarStageGroup.position.x;
+                    const ay = avatarStageGroup.position.y;
+                    const az = avatarStageGroup.position.z;
+                    showcaseSpotLight.position.set(ax + 1.4, ay + 2.2, az + 2.5);
+                    streamWorldAround(ax, ay, az, dt);
+
+                    // Frame standing character clearly on left-center (so right side panel never covers them)
+                    const isMobile = window.innerWidth < 640;
+                    const camTargetPos = isMobile
+                        ? new THREE.Vector3(ax, ay + 1.25, az + 3.2)
+                        : new THREE.Vector3(ax + 0.55, ay + 1.15, az + 2.85);
+                    camera.position.lerp(camTargetPos, 0.14);
+                    camera.lookAt(ax + (isMobile ? 0 : 0.45), ay + 1.05, az);
+                    renderer.render(scene, camera);
+                    return;
+                }
+
+                // ---------------------------------------------------------------------
+                // MODE B: İKRAN CUSTOMIZATION (ONLY IKRAN, SLOW 360° ROTATION, 3 COLORS)
+                // ---------------------------------------------------------------------
+                if (state.mode === 'ikran') {
+                    if (!isDragging) {
+                        showcaseSpinAngle += dt * 0.48; // Smooth continuous 360° rotation
+                    }
+                    ikranRoot.rotation.y = showcaseSpinAngle;
+                    ikranTorsoGroup.position.y = Math.sin(flight.time * 2.0) * 0.25;
+
+                    // Gentle majestic wing glide motion so all 3 colors are showcased clearly
+                    const wingWave = Math.sin(flight.time * 2.4) * 0.24;
+                    leftWing.shoulderPivot.rotation.set(0, 0, -wingWave + 0.08);
+                    leftWing.outerPivot.rotation.set(0, 0, -wingWave * 0.7);
+                    rightWing.shoulderPivot.rotation.set(0, 0, wingWave - 0.08);
+                    rightWing.outerPivot.rotation.set(0, 0, wingWave * 0.7);
+                    leftWing.subWing.rotation.y = 0;
+                    rightWing.subWing.rotation.y = 0;
+
+                    neckBasePivot.rotation.set(0.08, Math.sin(flight.time * 1.3) * 0.14, 0);
+                    headPivot.rotation.set(-0.05, Math.sin(flight.time * 1.3) * 0.1, 0);
+
+                    const ix = ikranRoot.position.x;
+                    const iy = ikranRoot.position.y;
+                    const iz = ikranRoot.position.z;
+                    showcaseSpotLight.position.set(ix + 2.5, iy + 4.5, iz + 5.5);
+                    streamWorldAround(ix, iy, iz, dt);
+
+                    const isMobile = window.innerWidth < 640;
+                    const camTargetPos = isMobile
+                        ? new THREE.Vector3(ix, iy + 3.2, iz + 11.2)
+                        : new THREE.Vector3(ix + 1.8, iy + 2.5, iz + 10.2);
+                    camera.position.lerp(camTargetPos, 0.14);
+                    camera.lookAt(ix + (isMobile ? 0 : 1.3), iy + 0.3, iz);
+                    renderer.render(scene, camera);
+                    return;
+                }
+
+                // ---------------------------------------------------------------------
+                // MODE C: MAIN MENU LIVE BACKGROUND VISTA
+                // ---------------------------------------------------------------------
+                if (state.mode === 'menu') {
+                    ikranRoot.position.z -= 18 * dt;
+                    ikranRoot.rotation.y = Math.sin(flight.time * 0.35) * 0.22;
+                    ikranTorsoGroup.position.y = Math.sin(flight.time * 2.2) * 0.28;
+                    const flap = Math.sin(flight.time * 3.8) * 0.32;
+                    leftWing.shoulderPivot.rotation.set(0, 0, -flap);
+                    leftWing.outerPivot.rotation.set(0, 0, -flap * 0.8);
+                    rightWing.shoulderPivot.rotation.set(0, 0, flap);
+                    rightWing.outerPivot.rotation.set(0, 0, flap * 0.8);
+
+                    const mx = ikranRoot.position.x;
+                    const my = ikranRoot.position.y;
+                    const mz = ikranRoot.position.z;
+                    showcaseSpotLight.position.set(mx, my + 3, mz + 4);
+                    streamWorldAround(mx, my, mz, dt);
+
+                    camera.position.lerp(new THREE.Vector3(mx + 6.5, my + 2.6, mz + 9.5), 0.08);
+                    camera.lookAt(mx, my + 0.5, mz - 2);
+                    renderer.render(scene, camera);
+                    return;
+                }
+
+                // ---------------------------------------------------------------------
+                // MODE D: FULL FLIGHT SIMULATION (VERSION 5 CONTROLS & PHYSICS)
+                // ---------------------------------------------------------------------
+                if (triggerFlipQueued) {
+                    triggerFlipQueued = false;
+                    if (!flight.isFlipping) {
+                        flight.isFlipping = true;
+                        flight.flipProgress = 0;
+                    }
+                }
+
+                const bothAD = keys.a && keys.d;
+                const isFastClimb = keys.q;
+                const isNormalClimb = keys.w && !keys.q;
+                const isPikeActive = keys.x;
+                const isNormalDive = keys.s && !keys.x && !keys.w && !keys.q;
+
+                const targetPikeBlend = isPikeActive ? 1.0 : 0.0;
+                flight.pikeBlend = damp(flight.pikeBlend, targetPikeBlend, isPikeActive ? 9.5 : 8.5, dt);
+
+                let turnCmd = 0;
+                if (!bothAD) {
+                    if (keys.a) turnCmd += 1;
+                    if (keys.d) turnCmd -= 1;
+                }
+
+                // Head-first pitch
+                let targetHeadPitch = 0;
+                if (isFastClimb) targetHeadPitch = 0.72;
+                else if (isNormalClimb) targetHeadPitch = 0.42;
+                else if (isPikeActive) targetHeadPitch = -0.92;
+                else if (isNormalDive) targetHeadPitch = -0.45;
+
+                const headPitchLambda = isFastClimb ? 14.5 : (isPikeActive ? 13.5 : 10.5);
+                const bodyPitchLambda = isFastClimb ? 5.6 : (isPikeActive ? 5.4 : 3.6);
+
+                flight.headPitchInput = damp(flight.headPitchInput, targetHeadPitch, headPitchLambda, dt);
+                flight.bodyPitch = damp(flight.bodyPitch, flight.headPitchInput * 0.88, bodyPitchLambda, dt);
+
+                const neckLeadOffset = (flight.headPitchInput - flight.bodyPitch) * 0.95;
+                neckBasePivot.rotation.x = flight.headPitchInput * 0.42 + neckLeadOffset * 0.55;
+                headPivot.rotation.x = flight.headPitchInput * 0.35 + neckLeadOffset * 0.65;
+
+                neckBasePivot.rotation.y = damp(neckBasePivot.rotation.y, turnCmd * 0.3, 8.0, dt);
+                headPivot.rotation.y = damp(headPivot.rotation.y, turnCmd * 0.24, 9.5, dt);
+
+                // Wing-first turn & persistent new heading (POV)
+                const targetLeftDip = turnCmd > 0 ? -0.58 : (turnCmd < 0 ? 0.22 : 0);
+                const targetRightDip = turnCmd < 0 ? -0.58 : (turnCmd > 0 ? 0.22 : 0);
+
+                flight.leftWingDip = damp(flight.leftWingDip, targetLeftDip, 10.5, dt);
+                flight.rightWingDip = damp(flight.rightWingDip, targetRightDip, 10.5, dt);
+
+                const targetBodyBank = turnCmd * 0.66;
+                flight.bodyBankRoll = damp(flight.bodyBankRoll, targetBodyBank, 3.6, dt);
+
+                const targetTurnRate = turnCmd * 1.18;
+                flight.turnRate = damp(flight.turnRate, targetTurnRate, 4.2, dt);
+                flight.headingYaw += flight.turnRate * dt;
+
+                // Inverted flight (A + D)
+                const targetInvert = bothAD ? Math.PI : 0;
+                flight.invertAngle = damp(flight.invertAngle, targetInvert, 4.6, dt);
+
+                // Mid-air backflip ('E')
+                let flipPitchOffset = 0;
+                if (flight.isFlipping) {
+                    const flipDuration = 1.32;
+                    flight.flipProgress += dt / flipDuration;
+                    const t = Math.min(flight.flipProgress, 1.0);
+                    const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                    flipPitchOffset = eased * Math.PI * 2;
+                    if (flight.flipProgress >= 1.0) {
+                        flight.isFlipping = false;
+                        flight.flipProgress = 0;
+                        flipPitchOffset = 0;
+                    }
+                }
+
+                // Continuous forward movement
+                const climbBoost = isFastClimb ? 22 : (isNormalClimb ? 4 : 0);
+                const pikeSpeedBoost = flight.pikeBlend * 62;
+                const forwardSpeed = 56 + climbBoost + (-flight.bodyPitch * 22) + pikeSpeedBoost + (flight.isFlipping ? 14 : 0);
+
+                const horizontalSpeed = Math.cos(flight.bodyPitch) * forwardSpeed;
+                const verticalClimbMultiplier = isFastClimb ? 1.55 : (isNormalClimb ? 0.85 : 1.0);
+                const verticalSpeed = Math.sin(flight.bodyPitch) * forwardSpeed * verticalClimbMultiplier;
+
+                const forwardDirX = -Math.sin(flight.headingYaw);
+                const forwardDirZ = -Math.cos(flight.headingYaw);
+
+                ikranRoot.position.x += forwardDirX * horizontalSpeed * dt;
+                ikranRoot.position.z += forwardDirZ * horizontalSpeed * dt;
+                ikranRoot.position.y += verticalSpeed * dt;
+
+                const groundHere = getForestGroundHeight(ikranRoot.position.x, ikranRoot.position.z);
+                const minSafeY = groundHere + 14;
+                if (ikranRoot.position.y < minSafeY) {
+                    ikranRoot.position.y = damp(ikranRoot.position.y, minSafeY, 8.0, dt);
+                } else if (ikranRoot.position.y > 460) {
+                    ikranRoot.position.y = damp(ikranRoot.position.y, 460, 4.0, dt);
+                }
+
+                ikranRoot.rotation.y = flight.headingYaw;
+                ikranPitchGroup.rotation.x = flight.bodyPitch + flipPitchOffset;
+                ikranTorsoGroup.rotation.z = flight.bodyBankRoll + flight.invertAngle;
+                ikranTorsoGroup.position.y = Math.sin(flight.time * 2.2) * 0.22 * (1 - flight.pikeBlend * 0.7);
+
+                // Periodic wing flapping + Instant 'X' Pike wing-tuck
+                const isClimbing = isFastClimb || isNormalClimb;
+                flight.flapTimer -= dt;
+                if (flight.flapTimer <= 0) {
+                    flight.isFlappingBurst = !flight.isFlappingBurst;
+                    flight.flapTimer = flight.isFlappingBurst
+                        ? (1.6 + Math.random() * 0.7)
+                        : (isClimbing ? 0.35 : (2.1 + Math.random() * 1.4));
+                }
+
+                const openWingFactor = 1.0 - flight.pikeBlend;
+                const climbFlapAmp = isFastClimb ? 0.62 : (isNormalClimb ? 0.42 : 0.34);
+                const targetFlapAmp = openWingFactor * ((flight.isFlappingBurst || isClimbing || flight.isFlipping) ? climbFlapAmp : 0.06);
+                const flapFreq = isFastClimb ? 8.8 : (isNormalClimb ? 6.4 : 5.2);
+                flight.flapBurstPhase += flapFreq * dt;
+
+                const primaryFlap = Math.sin(flight.flapBurstPhase) * targetFlapAmp;
+                const outerWingWave = Math.sin(flight.flapBurstPhase - 0.75) * (targetFlapAmp * 0.85);
+
+                const leftSweepBack = -flight.pikeBlend * 1.22;
+                const rightSweepBack = flight.pikeBlend * 1.22;
+                const outerFoldBack = flight.pikeBlend * 0.56;
+                const tuckDownAngle = flight.pikeBlend * 0.44;
+
+                leftWing.shoulderPivot.rotation.y = leftSweepBack;
+                leftWing.shoulderPivot.rotation.z = (-primaryFlap + flight.leftWingDip) * openWingFactor + tuckDownAngle;
+                leftWing.outerPivot.rotation.y = -outerFoldBack;
+                leftWing.outerPivot.rotation.z = (-outerWingWave + flight.leftWingDip * 0.35) * openWingFactor + flight.pikeBlend * 0.26;
+
+                rightWing.shoulderPivot.rotation.y = rightSweepBack;
+                rightWing.shoulderPivot.rotation.z = (primaryFlap - flight.rightWingDip) * openWingFactor - tuckDownAngle;
+                rightWing.outerPivot.rotation.y = outerFoldBack;
+                rightWing.outerPivot.rotation.z = (outerWingWave - flight.rightWingDip * 0.35) * openWingFactor - flight.pikeBlend * 0.26;
+
+                leftWing.subWing.rotation.y = -flight.pikeBlend * 0.58;
+                rightWing.subWing.rotation.y = flight.pikeBlend * 0.58;
+
+                // Tail & Customized Rider Secondary Motion
+                tailSegments.forEach((seg, idx) => {
+                    const wave = Math.sin(flight.time * 3.5 - idx * 0.55) * 0.045 * openWingFactor;
+                    seg.rotation.x = -flight.bodyPitch * 0.16 + wave;
+                    seg.rotation.y = -flight.bodyBankRoll * 0.12 + Math.cos(flight.time * 2.4 - idx * 0.4) * 0.025;
+                });
+
+                if (mountedNavi) {
+                    mountedNavi.torsoPivot.rotation.x = -0.46 - flight.pikeBlend * 0.38;
+                    mountedNavi.torsoPivot.rotation.z = -flight.bodyBankRoll * 0.26;
+                    mountedNavi.kuruPivot.rotation.x = 0.15 + Math.sin(flight.time * 6.5) * 0.12 - flight.bodyPitch * 0.3;
+                    mountedNavi.kuruPivot.rotation.y = Math.cos(flight.time * 4.8) * 0.18 + flight.bodyBankRoll * 0.25;
+                }
+
+                const px = ikranRoot.position.x;
+                const py = ikranRoot.position.y;
+                const pz = ikranRoot.position.z;
+                showcaseSpotLight.position.set(px, py - 1.5, pz);
+                streamWorldAround(px, py, pz, dt);
+
+                // Persistent POV Chase Camera
+                if (!isDragging) {
+                    camUserYaw = damp(camUserYaw, 0, 3.2, dt);
+                    camUserPitch = damp(camUserPitch, 0, 3.2, dt);
+                }
+
+                const targetFov = 62 + (isNormalDive ? 5 : 0) + (flight.pikeBlend * 18) + (isFastClimb ? 5 : 0) + (flight.isFlipping ? 9 : 0);
+                camera.fov = damp(camera.fov, targetFov, 4.8, dt);
+                camera.updateProjectionMatrix();
+
+                const effectiveCamYaw = flight.headingYaw + camUserYaw;
+                const camDist = 9.4 + flight.pikeBlend * 1.15;
+                const camHeight = 2.65 + camUserPitch * 4.5 - flight.bodyPitch * 1.6;
+
+                const rightDirX = Math.cos(effectiveCamYaw);
+                const rightDirZ = -Math.sin(effectiveCamYaw);
+                const bankCamShift = -flight.bodyBankRoll * 1.45;
+
+                const desiredCamPos = new THREE.Vector3(
+                    px + Math.sin(effectiveCamYaw) * camDist + rightDirX * bankCamShift,
+                    py + camHeight,
+                    pz + Math.cos(effectiveCamYaw) * camDist + rightDirZ * bankCamShift
+                );
+
+                camera.position.lerp(desiredCamPos, 1 - Math.exp(-12.5 * dt));
+
+                const lookAheadDist = 4.2;
+                const lookTarget = new THREE.Vector3(
+                    px + forwardDirX * lookAheadDist,
+                    py + 0.55 + flight.headPitchInput * 1.35,
+                    pz + forwardDirZ * lookAheadDist
+                );
+                camera.lookAt(lookTarget);
+
+                // Flight HUD Status
+                if (flight.isFlipping) statusEl.textContent = 'Ters Takla!';
+                else if (bothAD || Math.abs(flight.invertAngle) > 1.5) statusEl.textContent = 'Ters Uçuş';
+                else if (flight.pikeBlend > 0.35) statusEl.textContent = 'PİKE DALIŞI (X)';
+                else if (isFastClimb) statusEl.textContent = 'Hızlı Yükseliş (Q)';
+                else if (isNormalClimb) statusEl.textContent = 'Normal Yükseliş (W)';
+                else if (isNormalDive) statusEl.textContent = 'İleri Alçalma (S)';
+                else if (turnCmd !== 0) statusEl.textContent = turnCmd > 0 ? 'Sola Dönüş (POV)' : 'Sağa Dönüş (POV)';
+                else statusEl.textContent = 'İleri Süzülüş';
+
+                const altMeters = Math.max(5, Math.round(py - groundHere));
+                const speedKmh = Math.round(forwardSpeed * 1.35);
+                const deg = Math.round(((-flight.headingYaw * 180 / Math.PI) % 360 + 360) % 360);
+
+                altEl.textContent = altMeters + 'm';
+                spdEl.textContent = speedKmh + ' km/s';
+                hdgEl.textContent = deg + '° ' + getCompassLabel(deg);
+
+                renderer.render(scene, camera);
+            }
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            setMode('menu');
+            animate();
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
